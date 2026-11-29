@@ -5,8 +5,20 @@
 this.chaos_mind_red_dragon_part <- this.inherit("scripts/entity/tactical/actor", {
 	m = {
 		Body = null,
-		Role = "wing"
+		Role = "wing",
+		// Which side of the body it stands on (0 N .. 5 NW): picks its lava hex (28 Nov).
+		Dir = -1
 	},
+
+	function setDir( _d )
+	{
+		this.m.Dir = _d;
+	}
+
+	function getDir()
+	{
+		return this.m.Dir;
+	}
 
 	function hasBody()
 	{
@@ -24,6 +36,17 @@ this.chaos_mind_red_dragon_part <- this.inherit("scripts/entity/tactical/actor",
 	function setRole( _r )
 	{
 		this.m.Role = _r;
+	}
+
+	// The dragon's portrait wherever the game shows this piece's picture (its own sprites are empty).
+	function getImagePath()
+	{
+		if (!this.isPlacedOnMap() || this.isDiscovered())
+		{
+			return ::ChaosMind.Dragon.PortraitImage;
+		}
+
+		return this.actor.getImagePath();
 	}
 
 	function getName()
@@ -114,7 +137,23 @@ this.chaos_mind_red_dragon_part <- this.inherit("scripts/entity/tactical/actor",
 			return 0;
 		}
 
-		return this.m.Body.onDamageReceived(_attacker, _skill, _hitInfo);
+		// Tell the body which piece the hit landed on, so one area attack hurts it only once.
+		local body = this.m.Body;
+		body.m.ForwardingFrom = this.getID();
+		local ret = 0;
+
+		try
+		{
+			ret = body.onDamageReceived(_attacker, _skill, _hitInfo);
+		}
+		catch (e)
+		{
+			body.m.ForwardingFrom = null;
+			throw e;
+		}
+
+		body.m.ForwardingFrom = null;
+		return ret;
 	}
 
 	// Killed by anything: the body dies. Removed by the body: nothing more.
@@ -150,6 +189,10 @@ this.chaos_mind_red_dragon_part <- this.inherit("scripts/entity/tactical/actor",
 		this.m.DecapitateBloodAmount = 1.0;
 		this.m.IsUsingZoneOfControl = false;
 		this.actor.create();
+		// No turns of its own (28 Nov, you: "there are 6 invisible characters when fighting the dragon"):
+		// the game's own switch for that; the actor only joins the turn-order bar when it's true
+		// (actor.onPlacedOnMap / removeFromMap in Legends' actor.nut). Only the body takes turns.
+		this.m.IsActingEachTurn = false;
 		this.m.Name = ::ChaosMind.Dragon.Name;
 		this.m.Sound[this.Const.Sound.ActorEvent.DamageReceived] = [
 			"sounds/enemies/lindwurm_hurt_01.wav",
@@ -191,7 +234,13 @@ this.chaos_mind_red_dragon_part <- this.inherit("scripts/entity/tactical/actor",
 		this.m.FatigueCosts = this.Const.DefaultMovementFatigueCost;
 		this.m.MoraleState = this.Const.MoraleState.Ignore;
 
-		// No picture of its own: the body's sprite covers all seven hexes.
+		// The socket first, so it's drawn under the picture: on the front part (the hex below the body) it
+		// holds the lava plate under all seven hexes (chaos_mind_red_dragon.updateGround) and "body" holds
+		// the dragon's picture (chaos_mind_red_dragon.updatePicture, 28 Nov). Hidden on the other parts.
+		local socket = this.hasSprite("socket") ? this.getSprite("socket") : this.addSprite("socket");
+		socket.Visible = false;
+
+		// No picture of its own unless it's the front part.
 		local body = this.addSprite("body");
 		body.Visible = false;
 		local head = this.addSprite("head");
@@ -200,11 +249,13 @@ this.chaos_mind_red_dragon_part <- this.inherit("scripts/entity/tactical/actor",
 		injury.Visible = false;
 		local blood = this.addSprite("body_blood");
 		blood.Visible = false;
-		// The game's own placement and faction code asks for these (log: "Could not get Sprite with
-		// ID 'arrow'" / "'socket'"); invisible, as the body's sprite covers the hex.
-		foreach (name in [ "socket", "arrow" ])
+		// The game's own placement and faction code asks for this (log: "Could not get Sprite with
+		// ID 'arrow'"); invisible.
+		foreach (name in [ "arrow" ])
 		{
-			local s = this.addSprite(name);
+			// Legends already adds "arrow" (27 Nov log: "Could not add Sprite with ID 'arrow', because it
+			// already exists"), so only the missing ones are added.
+			local s = this.hasSprite(name) ? this.getSprite(name) : this.addSprite(name);
 			s.Visible = false;
 		}
 		this.addDefaultStatusSprites();

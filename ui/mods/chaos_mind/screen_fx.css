@@ -1,0 +1,45 @@
+/* Red Dragon screen-edge fog and fire (screen_fx.js). Never takes a click. */
+.chaos-fx-screen
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	z-index: 1;
+	pointer-events: none;
+}
+
+.chaos-fx-wrap
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.chaos-fx-layer
+{
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 100%;
+	height: 100%;
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+	pointer-events: none;
+}
+
+/* The bite in the middle of the screen (inside the fog's wrapper); placed and sized by screen_fx.js. */
+.chaos-fx-bite
+{
+	position: absolute;
+	left: 36%;
+	top: 40%;
+	width: 28%;
+	height: 20%;
+	pointer-events: none;
+}

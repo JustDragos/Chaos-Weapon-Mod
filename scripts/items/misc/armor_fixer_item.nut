@@ -59,7 +59,7 @@ this.armor_fixer_item <- this.inherit("scripts/items/item", {
 			id = 11,
 			type = "text",
 			icon = "ui/icons/action_points.png",
-			text = "Costs [color=" + this.Const.UI.Color.NegativeValue + "]3[/color] AP to use in battle. Single use"
+			text = "Costs [color=" + this.Const.UI.Color.NegativeValue + "]3[/color] AP to use in battle (its button, or right-click it in the bag on his turn); free on the world map: right-click it in the bag. Single use"
 		});
 		ret.push({
 			id = 12,
@@ -71,9 +71,46 @@ this.armor_fixer_item <- this.inherit("scripts/items/item", {
 		return ret;
 	}
 
+	// The skill comes with the bag slot (28 Nov, you: "the armor fixer item does not work"): the game
+	// never calls onEquip for a bag item, only onPutIntoBag (Legends item_container.addToBag, also when
+	// a save loads), so the "Use Armor Fixer" button never appeared. Taking it out of the bag clears it
+	// (item.onRemovedFromBag).
+	function onPutIntoBag()
+	{
+		this.item.onPutIntoBag();
+		this.giveSkill();
+	}
+
 	function onEquip()
 	{
 		this.item.onEquip();
-		this.addSkill(::new("scripts/skills/actives/armor_fixer_skill"));
+		this.giveSkill();
+	}
+
+	function giveSkill()
+	{
+		if (this.m.SkillPtrs.len() > 0 || this.getContainer() == null)
+		{
+			return;
+		}
+
+		// getActor() is a WeakTableRef (Legends item_container.setActor), so `"getSkills" in actor`
+		// is always false on it; that check (row 85) skipped the skill every time (28 Nov, you: "the
+		// armor fixer doesn't have an ability in battles"). addSkill goes through the ref itself.
+		local actor = this.getContainer().getActor();
+
+		if (actor == null || (("isNull" in actor) && actor.isNull()))
+		{
+			return;
+		}
+
+		try
+		{
+			this.addSkill(::new("scripts/skills/actives/armor_fixer_skill"));
+		}
+		catch (e)
+		{
+			::logWarning("Chaos Mind: the Armor Fixer couldn't give its skill (" + e + ").");
+		}
 	}
 });

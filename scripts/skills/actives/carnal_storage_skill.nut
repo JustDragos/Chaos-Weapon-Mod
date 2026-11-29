@@ -1,7 +1,11 @@
 // Granted by Chaos Mind. Opens the Carnal Storage window; the sacrifices themselves
 // happen in ::ChaosMind.CarnalStorage (chaos_mind/carnal_storage.nut).
 this.carnal_storage_skill <- this.inherit("scripts/skills/skill", {
-	m = {},
+	m = {
+		// Set when used, cleared at the brother's next turn: once used, it no longer keeps a
+		// low-AP turn open (::ChaosMind.KeepTurnOpen, chaos_mind/fatigue_transfer.nut).
+		UsedThisTurn = false
+	},
 	function create()
 	{
 		this.m.ID = "actives.carnal_storage";
@@ -86,8 +90,19 @@ this.carnal_storage_skill <- this.inherit("scripts/skills/skill", {
 		];
 	}
 
+	function onTurnStart()
+	{
+		this.m.UsedThisTurn = false;
+	}
+
+	function onCombatStarted()
+	{
+		this.m.UsedThisTurn = false;
+	}
+
 	function onUse( _user, _targetTile )
 	{
+		this.m.UsedThisTurn = true;
 		::ChaosMind.CarnalStorage.open(_user);
 		return true;
 	}

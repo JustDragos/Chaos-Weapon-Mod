@@ -167,8 +167,7 @@
             else if (key == "Dragon")
             {
                 local a = ::ChaosMind.Dragon;
-                why = !::ChaosMind.Settings.isRedDragonOn() ? "switched off in Mod Settings"
-                    : a.getState() != 0 ? "already slain or hunted (state " + a.getState() + ")"
+                why = a.getState() != 0 ? "already slain or hunted (state " + a.getState() + ")"
                     : day <= q.getFlag(a.DeclinedDayFlag) ? "declined, back after day " + q.getFlag(a.DeclinedDayFlag)
                     : "needs " + a.Kills + " kills";
             }

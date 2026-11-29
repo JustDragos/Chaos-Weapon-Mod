@@ -53,6 +53,21 @@ ChaosMindNoticeScreen.prototype.show = function (_data)
 		body.append($('<div class="chaos-notice-line"/>').text(_line));
 	});
 
+	// A list that scrolls in a fixed-height box (28 Nov, the Ctrl+B boss list).
+	if ('Rows' in _data && _data.Rows !== null && _data.Rows.length > 0)
+	{
+		var list = $('<div class="chaos-notice-list"/>');
+		body.append(list);
+		_data.Rows.forEach(function (_row)
+		{
+			var row = $('<div class="chaos-notice-row"/>');
+			row.append($('<div class="chaos-notice-row-name text-font-normal font-bold font-color-title"/>').text(_row.Name));
+			row.append($('<div class="chaos-notice-row-detail text-font-normal font-color-description"/>').text(_row.Detail));
+			list.append(row);
+		});
+		list.scrollTop(0);
+	}
+
 	MSUUIScreen.prototype.show.call(this);
 };
 

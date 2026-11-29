@@ -120,9 +120,18 @@ this.ai_chaos_mind_dragon <- this.inherit("scripts/ai/tactical/behavior", {
 			d.roar(_entity);
 		}
 
+		// Fire at most once every BreathEvery turns (28 Nov): never two turns in a row.
 		if (d.countInCone(_entity) > 0)
 		{
-			d.breathe(_entity);
+			if (_entity.m.TurnCount - _entity.m.LastBreathTurn >= d.BreathEvery)
+			{
+				_entity.m.LastBreathTurn = _entity.m.TurnCount;
+				d.breathe(_entity);
+			}
+			else
+			{
+				::logInfo("Chaos Mind: the Red Dragon breathed fire last turn; it holds its fire (turn " + _entity.m.TurnCount + ").");
+			}
 		}
 
 		return this.endTurn(_entity);

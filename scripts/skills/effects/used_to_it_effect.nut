@@ -5,7 +5,7 @@ this.used_to_it_effect <- this.inherit("scripts/skills/skill", {
 	{
 		this.m.ID = "effects.used_to_it";
 		this.m.Name = "Used to It";
-		this.m.Icon = "skills/chaos_mind/used_to_it.png";
+		this.m.Icon = "skills/chaos_mind/used_to_it_effect.png"; // round, like the other effect icons (28 Nov, tools/make_round_icon.py)
 		this.m.IconMini = "";
 		this.m.Type = this.Const.SkillType.StatusEffect;
 		this.m.IsActive = false;

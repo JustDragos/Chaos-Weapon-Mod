@@ -3,8 +3,9 @@
     Screen = null,
 
     // Shows _lines under _title; if a notice is already open, closes it instead (toggle).
-    // Returns true so the hotkey isn't passed on.
-    function toggle( _title, _lines )
+    // Returns true so the hotkey isn't passed on. _rows (28 Nov, the boss list): [{ Name, Detail }],
+    // shown as a list in a fixed-height box that scrolls, under the lines.
+    function toggle( _title, _lines, _rows = null )
     {
         if (this.Screen == null)
         {
@@ -17,7 +18,7 @@
             return true;
         }
 
-        this.Screen.show({ Title = _title, Lines = _lines });
+        this.Screen.show({ Title = _title, Lines = _lines, Rows = _rows != null ? _rows : [] });
         return true;
     }
 

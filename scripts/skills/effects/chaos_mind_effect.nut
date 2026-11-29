@@ -501,6 +501,26 @@ this.chaos_mind_effect <- this.inherit("scripts/skills/skill", {
 					this.Tactical.spawnParticleEffect(false, p.Brushes, tile, p.Delay, p.Quantity, p.LifeTimeQuantity, p.SpawnRate, p.Stages, this.createVec(0, 0));
 				}
 			}
+
+			// Eyes in the smoke on the target's hex and a few others (28 Nov, chaos_mind/cloud.nut).
+			if ("getCloudEyes" in ::ChaosMind)
+			{
+				local eyes = ::ChaosMind.getCloudEyes();
+				local eyeTiles = [ _centerTile ];
+
+				for (local i = 0; i < ::ChaosMind.CloudEyesExtra && tiles.len() > 1; ++i)
+				{
+					eyeTiles.push(tiles[::Math.rand(1, tiles.len() - 1)]);
+				}
+
+				foreach (tile in eyeTiles)
+				{
+					foreach (p in eyes)
+					{
+						this.Tactical.spawnParticleEffect(false, p.Brushes, tile, p.Delay, p.Quantity, p.LifeTimeQuantity, p.SpawnRate, p.Stages, this.createVec(0, 0));
+					}
+				}
+			}
 		}
 		catch (e)
 		{

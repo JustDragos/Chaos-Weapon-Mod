@@ -1,6 +1,7 @@
 // Chaos Guide (::ChaosMind.Guide): a book that explains every item and perk of this mod in full.
 // Given with Chaos Mind, and given back whenever the blade kills and the company has none.
-// Stash only. Right-click it (with a brother selected) or press Ctrl+G to read it; neither uses it up.
+// Stash only. Right-click it (with a brother selected; chaos_mind/guide.nut hooks the character
+// screen for that since 28 Nov) or press Ctrl+G to read it; neither uses it up.
 this.chaos_guide_item <- this.inherit("scripts/items/item", {
 	m = {},
 	function create()

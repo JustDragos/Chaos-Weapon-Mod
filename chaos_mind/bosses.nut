@@ -3,7 +3,8 @@
 //  - The game's legendary locations, from World.EntityManager.getLocations() (as altar.find()
 //    does), matched by TypeID (LegendaryTypeIDs; since 15 Nov, see isLegendary). Undiscovered ones
 //    are listed too, marked "not found yet". The Frozen Eye is one of them until it's claimed.
-//  - The window shows the nearest MaxLines; every boss goes to the log.
+//  - The window lists every boss, nearest first, in a box that scrolls (28 Nov; it showed the nearest
+//    12 as long sentences until then); every boss also goes to the log.
 //  - This mod's hunt targets while they run: the Black Skull party, The Ten, each Army of the Past
 //    group, the Red Dragon.
 //  - Each line: name, tiles and direction from the company, nearest town. Also written to the log.
@@ -29,6 +30,27 @@
     }
 
     // "Black Monolith: 34 tiles north-east (near Erlstadt), not found yet"
+    // The window's row for a boss (28 Nov, you, with the Ctrl+B window of twelve two-line sentences:
+    // "can you make it scrollable? it looks kinda bad"): the name, then distance, town and note.
+    function describeRow( _name, _tile, _note, _here )
+    {
+        local altar = ::ChaosMind.Altar;
+        local detail = _here.getDistanceTo(_tile) + " tiles " + altar.getCompassDirection(_here, _tile);
+        local town = this.getNearestTown(_tile);
+
+        if (town != null)
+        {
+            detail += "  ·  " + _tile.getDistanceTo(town.getTile()) + " " + altar.getCompassDirection(town.getTile(), _tile) + " of " + town.getName();
+        }
+
+        if (_note != "")
+        {
+            detail += "  ·  " + _note;
+        }
+
+        return { Name = _name, Detail = detail };
+    }
+
     function describe( _name, _tile, _note, _here )
     {
         local altar = ::ChaosMind.Altar;
@@ -49,7 +71,9 @@
     }
 
     KindsLogged = false,
+    // Unused since 28 Nov: the window scrolls and lists every boss.
     MaxLines = 12,
+    LastRows = null,
     LastCount = 0,
 
     // The game's legendary locations by TypeID (15 Nov). Reading a location's type flags from the
@@ -61,7 +85,9 @@
         "location.kraken_cult", "location.icy_cave_location", "location.tundra_elk_location",
         "location.unhold_graveyard", "location.witch_hut", "location.land_ship",
         "location.waterwheel", "location.fountain_of_youth", "location.ancient_statue",
-        "location.ancient_temple", "location.ancient_watchtower"
+        "location.ancient_temple", "location.ancient_watchtower",
+        // This mod's Red Dragon lair (27 Nov, chaos_mind/dragon_lair.nut).
+        "location.chaos_mind_dragon_lair"
     ],
     // Prefixes: the three southern holy sites, and Legends' legendary locations if it's installed.
     LegendaryPrefixes = [ "location.holy_site.", "location.legend_" ],
@@ -225,7 +251,9 @@
         local skull = ::ChaosMind.Quest.getActive() != 0 ? ::ChaosMind.Quest.getTarget() : null;
         parties.push([ skull, "The Black Skull: " ]);
         parties.push([ ::ChaosMind.Aura.getTarget(), "" ]);
-        parties.push([ ::ChaosMind.Dragon.getState() == 1 ? ::ChaosMind.Dragon.getTarget() : null, "" ]);
+        // An old roaming dragon only; the lair is already listed with the locations above.
+        local dragon = ::ChaosMind.Dragon.getState() == 1 ? ::ChaosMind.Dragon.getTarget() : null;
+        parties.push([ ::ChaosMind.DragonLair.isLair(dragon) ? null : dragon, "" ]);
 
         foreach (group in ::ChaosMind.Army.getTargets())
         {
@@ -264,21 +292,17 @@
         this.LastCount = found.len();
         local lines = [];
 
+        this.LastRows = [];
+
         foreach (boss in found)
         {
             lines.push(this.describe(boss.Name, boss.Tile, boss.Note, here));
+            this.LastRows.push(this.describeRow(boss.Name, boss.Tile, boss.Note, here));
         }
 
         foreach (line in lines)
         {
             ::logInfo("Chaos Mind: boss: " + line);
-        }
-
-        if (lines.len() > this.MaxLines)
-        {
-            local more = lines.len() - this.MaxLines;
-            lines = lines.slice(0, this.MaxLines);
-            lines.push("... and " + more + " more further away (all listed in log.html).");
         }
 
         if (lines.len() == 0)
@@ -293,6 +317,12 @@
     {
         this.LastCount = 0;
         local lines = this.getLines();
+        // Every boss as a row in the scrolling list, nearest first; the lines only when there are none.
+        if (this.LastRows != null && this.LastRows.len() > 0)
+        {
+            return ::ChaosMind.Notice.toggle("Bosses (" + this.LastCount + ")", [ "Nearest first. Scroll for more." ], this.LastRows);
+        }
+
         return ::ChaosMind.Notice.toggle("Bosses (" + this.LastCount + ")", lines);
     }
 };

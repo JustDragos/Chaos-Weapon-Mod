@@ -535,7 +535,7 @@
 
         local text = "The " + this.describeTarget(target) + ".";
         ::logInfo("Chaos Mind: " + text);
-        return ::ChaosMind.Notice.toggle("The Black Skull", [ text ]);
+        return ::ChaosMind.Notice.toggle("The Black Skull", ::ChaosMind.Dragon.withLair([ text ]));
     }
 };
 

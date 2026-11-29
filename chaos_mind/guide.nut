@@ -86,6 +86,7 @@
     {
         if (this.Screen == null)
         {
+            ::logWarning("Chaos Mind: the Chaos Guide window isn't there; it can't open.");
             return false;
         }
 
@@ -263,27 +264,36 @@
 
         local dragonLines = [
 
-            "A contract that opens at " + dragon.Kills + " Chaos Mind kills: the next town you come to has it, with a purple banner. Slay the dragon, then return to be paid. It can't fail.",
+            "It sleeps in its lair, the " + ::ChaosMind.DragonLair.Name + ", among the mountains, from the start of the campaign. " + ::ChaosMind.getHotkey("showFrozenEyeDirection", "Ctrl+F") + " shows where it is. Go there and attack it whenever you are ready; leave or lose and it waits for you.", "At " + dragon.Kills + " Chaos Mind kills a contract opens: the next town you come to has it, with a purple banner. It marks the lair on the map, and the town pays " + dragon.ContractPay + " crowns on your return. Slay the dragon before taking the contract and the bounty is paid on the spot instead; the contract is then never offered.",
 
             "# The dragon",
 
             "- It fills seven hexes: its body in the middle, its head in front, its tail behind and two wings on each side. Strike any of them: they share one pool of " + ::Const.Tactical.Actor.ChaosMindRedDragon.Hitpoints + " health.",
 
-            "- It starts every battle in the air and lands on its first turn, near your company. Everyone next to where it lands is thrown back a hex.",
+            "- It starts every battle in the air and lands on its first turn, near your company. Everyone next to where it lands takes " + dragon.LandingDamageMin + "-" + dragon.LandingDamageMax + " crushing damage and is thrown back a hex.",
 
-            "- Every " + dragon.FlyEvery + "th turn, and when it first drops below two thirds and one third of its health, it takes to the sky: for a turn it can't be seen or hurt, then it lands again somewhere else.",
+            "- It starts every battle in the sky, and every " + dragon.FlyEvery + "th turn it takes to the sky again: for a turn it can't be seen or hurt, then it lands again somewhere else. The turn before, it rears up with its wings spread.",
 
-            "- It breathes fire on everything up to " + dragon.BreathRange + " hexes in front of its head, and the ground burns for " + dragon.BreathRounds + " rounds. Stay beside it or behind it.",
+            "- It breathes fire on everything up to " + dragon.BreathRange + " hexes in front of its head, and the ground burns until its next turn. It needs " + (dragon.BreathEvery - 1) + (dragon.BreathEvery == 2 ? " turn" : " turns") + " to draw breath again. Stay beside it or behind it.",
 
             "- Every " + dragon.RoarEvery + "rd turn it roars: every brother within " + dragon.RoarRange + " hexes checks morale, twice if close.",
 
+            "- Where it fights, the ground turns to scorched rock with " + ::ChaosMind.DragonGround.LavaMin + "-" + ::ChaosMind.DragonGround.LavaMax + " tiles of lava. Stepping onto lava or ending a turn on it burns for 15-30 fire damage; hover over a tile to see it.",
             "- Its hoard and scales go to the company that slays it."
 
         ];
 
         local dragonState = dragon.getState();
 
-        dragonLines.insert(1, dragonState == 2 ? "The Red Dragon is slain." : dragonState == 1 ? "The hunt is on." : !::ChaosMind.Settings.isRedDragonOn() ? "Switched off in Mod Settings (Dev / Game breaking)." : "Not yet offered.");
+        local back = dragon.getReturnText();
+        local backDays = ::ChaosMind.Settings.getDragonRespawnDays();
+        dragonLines.insert(0, dragonState == 2 ? "The Red Dragon is slain." + (back != null ? " " + back : "")
+            : dragonState == 1 ? "The hunt is on: the lair is marked on your map."
+            : dragon.getRespawns() > 0 ? "It has returned to its lair. No contract this time: its hoard is the reward."
+            : "It waits in its lair; the contract isn't offered yet.");
+        dragonLines.push(backDays > 0
+            ? "- Once slain, it returns after " + backDays + " day" + (backDays == 1 ? "" : "s") + " to the same lair, which stays on the map while it's gone (Mod Settings, Mod specific: Dragon respawn). A returned dragon brings no contract and no bounty."
+            : "- Once slain, it never returns (Mod Settings, Mod specific: Dragon respawn is 0).");
 
         chapters.push({ Title = "The Red Dragon", Kind = "quest", Lines = dragonLines });
         chapters.push({ Title = "Carnal Storage", Kind = "ability", Lines = [
@@ -342,7 +352,8 @@
         chapters.push({ Title = "Armor Fixer", Kind = "item", Lines = [
             "A field repair kit. Every armorer, north and south, sells up to 3.",
             "- Carried in a bag slot.",
-            "- Use Armor Fixer: 3 AP, no fatigue, single use. Repairs up to " + ::ChaosMind.ArmorFixer.Repair + " armor: body armor first, the rest to the helmet. Never above maximum.",
+            "- Right-click it in the bag on the world map: repairs him at once, free.",
+            "- Use Armor Fixer: 3 AP, no fatigue, single use (its button, or right-click it in the bag on his turn). Repairs up to " + ::ChaosMind.ArmorFixer.Repair + " armor: body armor first, the rest to the helmet. Never above maximum.",
             "- Greyed out when there's nothing to repair, so it can't be wasted.",
             "- Several in one bag give one button each."
         ]});
@@ -352,6 +363,7 @@
             "- Can't be sacrificed: Brother Sacrifice can't target him, Mass Sacrifice skips him.",
             "- Never flees from Sacrifice Terror.",
             "- Not touched by a Chaos Circle: neither screamed at nor slowed.",
+            "- No morale check when hit or injured.",
             "- The cost: -" + ::ChaosMind.ChaosProtectionResolvePenalty + " Resolve while he has the perk."
         ]});
         chapters.push({ Title = "Vampire Allegiance", Kind = "perk", Lines = [
@@ -418,7 +430,7 @@
             "- Only Chaos Matters and Iron Mind shake off the scream, but are still slowed."
         ]});
         chapters.push({ Title = "Leader Duels", Kind = "event", Lines = [
-            "Not tied to Chaos Mind, and off unless switched on in Mod Settings (Chaos Mind, Dev / Game breaking): duels have crashed the game. When you engage a hostile party that has a leader, he may step forward and challenge one of your men. Each party challenges at most once.",
+            "Not tied to Chaos Mind, and off unless switched on in Mod Settings (Chaos Mind, Mod specific): duels have crashed the game. When you engage a hostile party that has a leader, he may step forward and challenge one of your men. Each party challenges at most once.",
             "- His buff for the duel only: +20% to every combat stat for each 300 armor his whole party wears, up to +300%.",
             "- Chance of a challenge: 49% plus half his buff, up to 95%.",
             "- Pick one of up to 5 duelists (the Chaos Mind wielder first), or refuse for a normal battle.",
@@ -427,12 +439,13 @@
         ]});
         chapters.push({ Title = "Hotkeys", Lines = [
             "All of them can be changed in Mod Settings.",
-            "- Mod Settings, Chaos Mind, Dev / Game breaking: perk points per level (now " + ::ChaosMind.Settings.getPerkPointsPerLevel() + "), attribute level-ups per level (now " + ::ChaosMind.Settings.getAttributeLevelUpsPerLevel() + ") and an XP multiplier (now x" + ::ChaosMind.Settings.getXPMult() + ").",
-            "- Mod Settings, Chaos Mind, Dev / Game breaking: extra recruits in every town (now " + ::ChaosMind.Settings.getExtraRecruits() + "), a max hiring cost (now " + (::ChaosMind.Settings.getMaxHiringCost() > 0 ? ::ChaosMind.Settings.getMaxHiringCost() + " crowns" : "no cap") + "), the Red Dragon (now " + (::ChaosMind.Settings.isRedDragonOn() ? "on" : "off") + "), leader duels and saves without the mod (both experimental).",
-            "- Mod Settings, Chaos Mind, Gameplay: hidden enemy turn speed (now x" + ::ChaosMind.Settings.getHiddenEnemySpeed().tointeger() + "). In every battle, an enemy out of sight when its turn starts plays the whole turn that much faster; 1 turns it off.",
-            "- Mod Settings, Chaos Mind, Gameplay: normal enemy turn speed (now x" + ::ChaosMind.Settings.getNormalEnemySpeed().tointeger() + "). The same for enemies you can see when their turn starts; 1 is the normal game.",
+            "- Mod Settings, Chaos Mind, Dev / Game breaking: perk points per level (now " + ::ChaosMind.Settings.getPerkPointsPerLevel() + "), attribute level-ups per level (now " + ::ChaosMind.Settings.getAttributeLevelUpsPerLevel() + "), min and max attribute roll (now " + (::ChaosMind.Settings.getMinRoll() > 0 ? ::ChaosMind.Settings.getMinRoll() : "the game's") + " and " + (::ChaosMind.Settings.getMaxRoll() > 0 ? ::ChaosMind.Settings.getMaxRoll() : "the game's") + "; past level 11 the game gives +1 to every attribute) and an XP multiplier (now x" + ::ChaosMind.Settings.getXPMult() + ").",
+            "- Mod Settings, Chaos Mind, Dev / Game breaking: extra recruits in every town (now " + ::ChaosMind.Settings.getExtraRecruits() + "), a max hiring cost (now " + (::ChaosMind.Settings.getMaxHiringCost() > 0 ? ::ChaosMind.Settings.getMaxHiringCost() + " crowns" : "no cap") + ").",
+            "- Mod Settings, Chaos Mind, Mod specific: can spawn dragon (dev purpose) and the Summon Red Dragon button, dragon respawn (now " + (::ChaosMind.Settings.getDragonRespawnDays() > 0 ? ::ChaosMind.Settings.getDragonRespawnDays() + " days" : "never") + "), leader duels and saves without the mod (both experimental).",
+            "- Mod Settings, Chaos Mind, Dev / Game breaking: hidden enemy turn speed (now x" + ::ChaosMind.Settings.getHiddenEnemySpeed().tointeger() + "). In every battle, an enemy out of sight when its turn starts plays the whole turn that much faster; 1 turns it off.",
+            "- Mod Settings, Chaos Mind, Dev / Game breaking: normal enemy turn speed (now x" + ::ChaosMind.Settings.getNormalEnemySpeed().tointeger() + "). The same for enemies you can see when their turn starts; 1 is the normal game.",
             "- " + ::ChaosMind.getGuideKey() + ": open or close this guide, on the world map or in battle.",
-            "- " + ::ChaosMind.getHotkey("redDragonKey", "Ctrl+D") + " (experimental): on the world map a Red Dragon lands beside your company and attacks it; in battle one joins the fight.",
+            "- " + ::ChaosMind.getHotkey("redDragonKey", "Ctrl+D") + " (experimental, world map only, with \"Can spawn dragon (dev purpose)\" on in Mod Settings): a Red Dragon lands beside your company and attacks it.",
             "- " + ::ChaosMind.getHotkey("showBosses", "Ctrl+B") + ": on the world map, where every boss is, nearest first: the game's legendary locations (also ones not found yet) and this mod's hunts while they run.",
             "- " + ::ChaosMind.getLocateKey() + ": which way The Frozen Eye lies, on the world map, until the sword is claimed. Afterwards, where the Black Skull's marked party is while you hunt it."
         ]});
@@ -466,3 +479,43 @@
 ::MSU.UI.registerConnection(::ChaosMind.Guide.Screen);
 ::Hooks.registerJS("ui/mods/chaos_mind/guide.js");
 ::Hooks.registerCSS("ui/mods/chaos_mind/guide.css");
+
+// Right-click in the stash (28 Nov, you: "chaos guide does not open on right click"). It relied on the
+// game's generic "use" path (item.m.IsUsable + onUse, names never confirmed), and it never opened. The
+// right-click goes through the character screen's onEquipInventoryItem (the inventory list's JS calls
+// equipInventoryItem on every right-click, Legends' copy too; read in Legends' character_screen.nut,
+// 16.3.3), so that is hooked: when the clicked stash item is the guide, the guide opens and the screen
+// gets its normal stash data back (no "failed to equip"). Every right-click on it is logged, so if it
+// still doesn't open, log.html shows where it stopped. Other items go on as before.
+::ChaosMind.HooksMod.hook("scripts/ui/screens/character/character_screen", function(q)
+{
+    if (!q.contains("onEquipInventoryItem", true))
+    {
+        ::logWarning("Chaos Mind: character_screen has no onEquipInventoryItem; right-click the Chaos Guide won't open it (Ctrl+G still does).");
+        return;
+    }
+
+    q.onEquipInventoryItem = @(__original) function( _data )
+    {
+        try
+        {
+            local ground = ::Tactical.isActive() && this.m.InventoryMode == ::Const.CharacterScreen.InventoryMode.Ground;
+            local found = (!ground && _data.len() >= 2 && ::World.Assets.getStash() != null) ? ::World.Assets.getStash().getItemByInstanceID(_data[1]) : null;
+
+            if (found != null && found.item != null && found.item.getID() == ::ChaosMind.Guide.ItemID)
+            {
+                local opened = ::ChaosMind.Guide.open();
+                ::logInfo("Chaos Mind: the Chaos Guide was right-clicked in the stash; " + (opened ? "it opens." : "it couldn't open (no window)."));
+                local entity = ::Tactical.getEntityByID(_data[0]);
+                local active = ::Tactical.isActive() ? ::Tactical.TurnSequenceBar.getActiveEntity() : null;
+                return ::UIDataHelper.convertStashAndEntityToUIData(entity, active, false, this.m.InventoryFilter);
+            }
+        }
+        catch (e)
+        {
+            ::logWarning("Chaos Mind: right-clicking the Chaos Guide failed (" + e + "); trying the game's own way.");
+        }
+
+        return __original(_data);
+    }
+});

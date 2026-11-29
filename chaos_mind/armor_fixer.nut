@@ -159,3 +159,93 @@ foreach (script in [
         }
     });
 }
+
+// Right-click in the bag uses it (28 Nov, you: "the armor fixer item does not work"; log.html had
+// "Failed to equip bag item. Invalid data result." on every right-click). The game's
+// onEquipBagItem refuses an item whose slot is the bag. For an Armor Fixer:
+//  - on the world map: repairs that brother at once, no AP, and the fixer is used up;
+//  - in battle, on that brother's turn: uses its "Use Armor Fixer" skill (3 AP, as the button);
+//  - otherwise (nothing to repair, not his turn, too few AP): nothing happens, and no error.
+// Other items go on as before.
+::ChaosMind.ArmorFixer.useFromBag <- function( _screen, _data )
+{
+    local entity = ::Tactical.getEntityByID(_data[0]);
+
+    if (entity == null || !entity.isPlayerControlled())
+    {
+        return null;
+    }
+
+    local item = entity.getItems().getItemByInstanceID(_data[1]);
+
+    if (item == null || item.getID() != this.ItemID)
+    {
+        return null;
+    }
+
+    local active = null;
+
+    if (::Tactical.isActive())
+    {
+        active = ::Tactical.TurnSequenceBar.getActiveEntity();
+        local used = false;
+
+        if (active != null && active.getID() == entity.getID())
+        {
+            foreach (s in entity.getSkills().getAllSkillsOfType(::Const.SkillType.Active))
+            {
+                if (s.getID() == "actives.armor_fixer" && s.getItem() != null && s.getItem().m.Tag == item.m.Tag)
+                {
+                    if (s.isUsable() && s.isAffordable())
+                    {
+                        used = s.use(entity.getTile());
+                    }
+
+                    break;
+                }
+            }
+        }
+
+        ::logInfo("Chaos Mind: Armor Fixer right-clicked in battle by " + entity.getName() + (used ? "; used (3 AP)." : "; not used (not his turn, too few AP or nothing to repair)."));
+    }
+    else if (this.getMissing(entity) > 0)
+    {
+        local repaired = this.repair(entity);
+        entity.getItems().removeFromBag(item);
+        ::logInfo("Chaos Mind: " + entity.getName() + " uses an Armor Fixer on the world map and repairs " + repaired + " armor.");
+    }
+    else
+    {
+        ::logInfo("Chaos Mind: Armor Fixer right-clicked; " + entity.getName() + "'s armor needs no repair.");
+    }
+
+    return ::UIDataHelper.convertStashAndEntityToUIData(entity, active, false, _screen.m.InventoryFilter);
+};
+
+::ChaosMind.HooksMod.hook("scripts/ui/screens/character/character_screen", function(q)
+{
+    if (!q.contains("onEquipBagItem", true))
+    {
+        ::logWarning("Chaos Mind: character_screen has no onEquipBagItem; right-clicking an Armor Fixer does nothing (its button still works in battle).");
+        return;
+    }
+
+    q.onEquipBagItem = @(__original) function( _data )
+    {
+        try
+        {
+            local ret = ::ChaosMind.ArmorFixer.useFromBag(this, _data);
+
+            if (ret != null)
+            {
+                return ret;
+            }
+        }
+        catch (e)
+        {
+            ::logWarning("Chaos Mind: using an Armor Fixer from the bag failed (" + e + ").");
+        }
+
+        return __original(_data);
+    }
+});

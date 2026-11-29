@@ -7,7 +7,7 @@
 //    in the same battle. The part is done once every group is gone.
 //  - The skeletons are Ancient Auxiliaries (the weakest), never champions (the blade's champion
 //    roll is skipped in these battles) and frailer than usual (army_of_the_past_effect). Their
-//    turns run at the hidden enemy speed (default 25x) even in sight, so their moves play almost at
+//    turns run at the hidden enemy speed (1x by default since 27 Nov, the normal game) even in sight, so their moves play almost at
 //    once; the brothers' turns run at normal speed.
 ::ChaosMind.Army <- {
     PartyFlag = "ChaosMind.ArmyParty",
@@ -23,7 +23,7 @@
     // The skeletons' hitpoints are multiplied by this.
     HitpointsMult = 0.5,
     // Game speed during the skeletons' turns: since 14 Nov the hidden enemy speed setting
-    // (::ChaosMind.Settings.getHiddenEnemySpeed, default 25), in sight or not.
+    // (::ChaosMind.Settings.getHiddenEnemySpeed, default 1 since 27 Nov), in sight or not.
 
     // Count: skeletons in all. Pay and DifficultyMult: the contract's crowns before haggling, and
     // its skulls in town.
