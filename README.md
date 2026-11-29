@@ -19,11 +19,12 @@
 </p>
 
 <p align="center">
-  <a href="https://youtu.be/X89l6bGgo6Y">
-    <img src="https://img.youtube.com/vi/X89l6bGgo6Y/maxresdefault.jpg" width="720" alt="Watch the Chaos Mind demo on YouTube">
+  <a href="https://youtu.be/kI37oECSVME">
+    <img src="https://img.youtube.com/vi/kI37oECSVME/maxresdefault.jpg" width="720" alt="Watch the Red Dragon update on YouTube">
   </a>
   <br>
-  <a href="https://youtu.be/X89l6bGgo6Y"><b>Watch the demo on YouTube</b></a> (9 min)
+  <a href="https://youtu.be/kI37oECSVME"><b>Watch the Red Dragon update (1.0.2) on YouTube</b></a> (6 min) ·
+  <a href="https://youtu.be/X89l6bGgo6Y">the original demo</a> (9 min)
 </p>
 
 ---
@@ -56,16 +57,18 @@
 - [Modding Standards & Utilities (MSU)](https://www.nexusmods.com/battlebrothers/mods/479) 1.2.0 or later
 - [Modern Hooks](https://www.nexusmods.com/battlebrothers/mods/685)
 
+**Optional:** works with Legends (tested with Legends 16.3.3). It loads after Legends, and the eight perks join every brother's Legends perk tree.
+
 **Steps:**
 1. Download Chaos Mind from [Nexus Mods](https://www.nexusmods.com/battlebrothers/mods/1306) or the [latest GitHub release](../../releases/latest).
 2. Put it in the game's `data` folder, next to MSU and Modern Hooks.
 
-To build the zip yourself, zip the folders `brushes`, `chaos_mind`, `gfx`, `scripts` and `ui` so that they sit at the top level of the zip.
+To build the zip yourself, zip the folders `brushes`, `chaos_mind`, `gfx`, `music`, `scripts`, `sounds` and `ui` so that they sit at the top level of the zip.
 
 > [!NOTE]
-> **Optional, off by default:** Mod Settings → Chaos Mind → Dev / Game breaking → *Saves load without the mod (experimental)*. With it on, saves keep the mod's items, perks and contracts as plain data so they still load if the mod is removed, and get them back when it's installed again. Before the sword is claimed, saves always need the mod.
+> **Optional, off by default:** Mod Settings → Chaos Mind → Mod specific → *Saves load without the mod (experimental)*. With it on, saves keep the mod's items, perks and contracts as plain data so they still load if the mod is removed, and get them back when it's installed again. Before the sword is claimed, saves always need the mod.
 >
-> **Leader duels and the Red Dragon are off by default** (Mod Settings → Chaos Mind → Dev / Game breaking): both are experimental and have broken battles.
+> **Leader duels are off by default** (Mod Settings → Chaos Mind → Mod specific): they're experimental and have broken battles. The Red Dragon is always in the game and also experimental.
 
 ## Abilities at a glance
 
@@ -200,7 +203,7 @@ A field repair kit; every armorer, north and south, stocks up to 3. Carry it in 
 
 | | Perk | Effect |
 |:-:|---|---|
-| <img src="gfx/skills/chaos_mind/chaos_protection.png" width="48"> | **Chaos Protection** (tier 1) | Immune to the black cloud and the curse. Can't be sacrificed. Never flees from sacrifice terror. Untouched by Chaos Circle. **−20 Resolve.** |
+| <img src="gfx/skills/chaos_mind/chaos_protection.png" width="48"> | **Chaos Protection** (tier 1) | Immune to the black cloud and the curse. Can't be sacrificed. Never flees from sacrifice terror. Untouched by Chaos Circle. No morale check when hit or injured. **−20 Resolve.** |
 | <img src="gfx/skills/chaos_mind/vampire_allegiance.png" width="48"> | **Vampire Allegiance** (tier 2) | Every kill heals him for 5% of the victim's maximum hitpoints, never above his own. Any weapon. |
 | <img src="gfx/skills/chaos_mind/only_chaos_matters.png" width="48"> | **Only Chaos Matters** (tier 3) | Immune to Hexe charm and Geist screams. No morale loss when allies die. Never flees from sacrifice terror. Other brothers can't raise his morale, and they come to hate him: mood drops after each sacrifice, after each battle and every day. |
 | <img src="gfx/skills/chaos_mind/troll_allegiance.png" width="48"> | **Troll Allegiance** (tier 3) | All his recovery +20%: fatigue each turn in battle (15 → 18), hitpoints and injuries healing on the world map, and Vampire Allegiance's healing. |
@@ -259,21 +262,21 @@ Every hunt is a real contract, so the game's own active-contract panel shows wha
 ## The Red Dragon
 
 > [!WARNING]
-> **Experimental, off by default.** Switch it on in Mod Settings → Chaos Mind → Dev / Game breaking → *Red Dragon (experimental)*.
+> **Experimental:** it has broken battles before. Its lair, the Dragon's Roost, is in every campaign (Ctrl+F shows where).
 
 At **750 kills** on the blade, the next town you come to offers a contract to slay **the Red Dragon**. It fills **seven hexes**: its body in the middle, its head in front, its tail behind and two wings on each side. Hit any of them; they share one pool of 2000 health.
 
 - It starts the battle in the air and **lands** near your company, throwing everyone next to it back a hex.
-- It **breathes fire** on everything up to three hexes in front of its head, and the ground keeps burning for two rounds.
+- It **breathes fire** on everything up to three hexes in front of its head, and the ground keeps burning until its next turn. It never breathes two turns in a row.
 - Every third turn it **roars**, and every brother nearby checks morale.
-- Every fourth turn, and when its health first falls below two thirds and one third, it **takes to the sky**: for one turn it can't be seen or hurt, then it lands somewhere else.
+- Every fifth turn it **takes to the sky**: for one turn it can't be seen or hurt, then it lands somewhere else.
 
-Its hoard and scales go to whoever slays it. With the setting on, **Ctrl+Shift+D** spawns one in any battle to try the fight.
+Its hoard and scales go to whoever slays it. To try the fight without the contract, switch on *Can spawn dragon (dev purpose)* in Mod Settings (off by default) and press **Ctrl+D**: on the world map a Red Dragon lands next to your company and attacks it (world map only).
 
 ## Leader duels
 
 > [!WARNING]
-> **Experimental, off by default.** Switch them on in Mod Settings → Chaos Mind → Dev / Game breaking → *Leader duels (experimental)*.
+> **Experimental, off by default.** Switch them on in Mod Settings → Chaos Mind → Mod specific → *Leader duels (experimental)*.
 
 Not tied to Chaos Mind. When you engage a hostile party that has a leader, he may step out and demand single combat. Each party asks at most once.
 
@@ -304,27 +307,22 @@ A book with the full explanation of every item, skill and perk above, so the too
 | **Ctrl+F** | World map | Where The Frozen Eye is; once the sword is claimed, where the Black Skull's marked party is |
 | **Ctrl+G** | World map, battle | Open or close the Chaos Guide |
 | **Ctrl+B** | World map | *Experimental:* where every boss is, nearest first: the game's legendary locations and this mod's running hunts |
-| **Ctrl+Shift+D** | Battle | *Experimental:* spawn a Red Dragon to test it (only with the Red Dragon setting on) |
+| **Ctrl+D** | World map | *Experimental, needs "Can spawn dragon (dev purpose)" on:* a Red Dragon lands next to your company and attacks it |
 
 All of them can be changed in Mod Settings.
 
 ## Mod Settings
 
-Two pages, plus the keybinds.
-
-**Gameplay:**
-
-| Setting | Range | Default | What it does |
-|---|---|---|---|
-| Hidden enemy turn speed | ×1–×30 | **×25** | An enemy out of sight when its turn starts plays that whole turn this much faster. ×1 is the normal game |
-| Normal enemy turn speed | ×1–×30 | ×1 | The same for enemies you can see. Your brothers and allies always play at normal speed |
+Two pages, plus the keybinds. **Dev / Game breaking** holds only settings that change the normal game (leveling, recruiting, enemy turn speeds); **Mod specific** holds this mod's own switches. Every setting defaults to the normal game, so the mod changes nothing until you move a setting. Each tab has a **Default** button at the top that puts that tab back to those values.
 
 **Dev / Game breaking**, Leveling:
 
 | Setting | Range | Default | Normal game |
 |---|---|---|---|
 | Perk points per level | 1–10 | 1 | 1 |
-| Attribute level-ups per level (rounds of raising three attributes) | 1–5 | **2** | 1 |
+| Attribute level-ups per level (rounds of raising three attributes) | 1–5 | 1 | 1 |
+| Min attribute roll (each attribute in a level-up rolls at least this; also replaces the +1s past level 11) | 0–20 (0 = the game's) | 0 | 0 |
+| Max attribute roll (at most this; below the min, the min is used) | 0–20 (0 = the game's) | 0 | 0 |
 | XP multiplier | ×0.5–×20 | ×1 | ×1 |
 
 Settings are stored in each save: a new campaign starts with the defaults, an older save keeps its own values.
@@ -339,14 +337,21 @@ Extra attribute rounds get their own rolled values, so talents still count. Brot
 
 **Dev / Game breaking**, Recruiting:
 
-- *Extra recruits per town*, 0–20, default **12** (0 is the normal game). Every town offers that many more recruits each time its recruits refresh; changing it in a campaign refreshes them at once.
-- *Max hiring cost*, 0–3000 crowns, default **0** (no cap). No recruit costs more than this to hire; wages and the tryout fee don't change.
+- *Extra recruits per town*, 0–20, default 0 (the normal game). Every town offers that many more recruits each time its recruits refresh; changing it in a campaign refreshes them at once.
+- *Max hiring cost*, 0–3000 crowns, default 0 (no cap). No recruit costs more than this to hire; wages and the tryout fee don't change.
 
-**Dev / Game breaking**, Extra content and Experimental: *Red Dragon*, *Leader duels* and *Saves load without the mod*, all off by default.
+**Dev / Game breaking**, Enemy turns:
+
+| Setting | Range | Default | What it does |
+|---|---|---|---|
+| Hidden enemy turn speed | ×1–×30 | ×1 | An enemy out of sight when its turn starts plays that whole turn this much faster. ×1 is the normal game |
+| Normal enemy turn speed | ×1–×30 | ×1 | The same for enemies you can see. Your brothers and allies always play at normal speed |
+
+**Mod specific**, Extra content and Experimental: *Can spawn dragon (dev purpose)* (off by default; Ctrl+D and the *Summon Red Dragon* button need it), *Dragon respawn (days, 0 = never)* (0–100, default 21: days after the Red Dragon is slain until it returns to its lair, which stays on the map), *Leader duels* and *Saves load without the mod* (both off by default).
 
 ## Status
 
-Built and tested piece by piece. The Red Dragon, leader duels and the Ctrl+B boss list are experimental: they have broken battles, so the dragon and duels are off by default. A few features haven't been tried in play yet: Chaos Circle's resolve-gap scream and parts 2 and 3 of the Black Skull. The game's own scripts are encrypted, so some names had to be guessed. Every guessed name is guarded: a wrong one logs a warning in `log.html` instead of crashing.
+Built and tested piece by piece. The Red Dragon, leader duels and the Ctrl+B boss list are experimental: they have broken battles, so duels are off by default. A few features haven't been tried in play yet: Chaos Circle's resolve-gap scream and parts 2 and 3 of the Black Skull. The game's own scripts are encrypted, so some names had to be guessed. Every guessed name is guarded: a wrong one logs a warning in `log.html` instead of crashing.
 
 ## Art
 

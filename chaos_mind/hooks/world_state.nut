@@ -1,4 +1,5 @@
-// The Frozen Eye appears on new campaigns, and on loading older campaigns that lack it.
+// The Frozen Eye appears on new campaigns, and on loading older campaigns that lack it; so does the
+// Red Dragon's lair while its setting is on.
 // Saving and loading also go through ::ChaosMind.SaveSafety, so saves load without the mod.
 ::ChaosMind.HooksMod.hook("scripts/states/world_state", function(q)
 {
@@ -18,6 +19,16 @@
         }
 
         ::ChaosMind.Altar.spawn();
+
+        // The Red Dragon's lair, with the Red Dragon setting on (chaos_mind/dragon_lair.nut).
+        try
+        {
+            ::ChaosMind.DragonLair.spawn();
+        }
+        catch (e)
+        {
+            ::logError("Chaos Mind: the Dragon's Roost could not be placed (" + e + ").");
+        }
     }
 
     q.loadCampaign = @(__original) function( _campaignFileName )
@@ -43,6 +54,16 @@
         }
 
         ::ChaosMind.Altar.spawn();
+
+        // The Red Dragon's lair, with the Red Dragon setting on (chaos_mind/dragon_lair.nut).
+        try
+        {
+            ::ChaosMind.DragonLair.spawn();
+        }
+        catch (e)
+        {
+            ::logError("Chaos Mind: the Dragon's Roost could not be placed (" + e + ").");
+        }
     }
 
     // The whole save is written inside this call (MSU relies on the same), so this mod's things are

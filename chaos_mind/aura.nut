@@ -311,7 +311,7 @@
 
         local text = "The Ten are " + ::ChaosMind.Altar.describeLocation(target.getTile()) + ".";
         ::logInfo("Chaos Mind: " + text);
-        return ::ChaosMind.Notice.toggle("Aura of 10", [ text ]);
+        return ::ChaosMind.Notice.toggle("Aura of 10", ::ChaosMind.Dragon.withLair([ text ]));
     }
 };
 

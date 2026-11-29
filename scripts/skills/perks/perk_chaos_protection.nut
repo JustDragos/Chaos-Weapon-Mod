@@ -21,5 +21,7 @@ this.perk_chaos_protection <- this.inherit("scripts/skills/skill", {
 	function onUpdate( _properties )
 	{
 		_properties.Bravery -= this.m.ResolvePenalty;
+		// No morale check when hit or injured (28 Nov): the game's on-hit check needs this flag.
+		_properties.IsAffectedByLosingHitpoints = false;
 	}
 });

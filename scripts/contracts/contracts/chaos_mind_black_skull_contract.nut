@@ -114,6 +114,7 @@ this.chaos_mind_black_skull_contract <- this.inherit("scripts/contracts/contract
 				local tier = this.Contract.getTier();
 				local slain =this.World.Flags.has(q.LeaderSlainFlag) && this.World.Flags.get(q.LeaderSlainFlag);
 				q.clearHunt();
+				this.Contract.m.Target = null;	// the party is gone; never read it again (onPrepareVariables)
 
 				if (slain)
 				{
@@ -316,16 +317,36 @@ this.chaos_mind_black_skull_contract <- this.inherit("scripts/contracts/contract
 		this.m.Flags.set("Spawned", true);
 	}
 
+	// 29 Nov (you, with "A critical exception occured" after killing the five champions: describeTerrain,
+	// altar.nut:182, from here, via setScreen("Victory")): the party had just been destroyed, but the
+	// contract's WeakTableRef to it wasn't null yet, so its getTile() gave a tile that no longer exists and
+	// reading it crashed the game natively (no try can catch that). Now the party is looked up by ID
+	// (Quest.getTarget: World.getEntityByID, alive only; the ID is cleared with the hunt), never through
+	// the old reference, and the last place it was seen is remembered for the screens after it's gone.
 	function onPrepareVariables( _vars )
 	{
-		local target = (this.m.Target != null && !this.m.Target.isNull()) ? this.m.Target : null;
+		local where = this.m.Flags.has("Where") ? this.m.Flags.get("Where") : "nearby";
+		local target = ::ChaosMind.Quest.getTarget();
+
+		if (target != null)
+		{
+			try
+			{
+				where = ::ChaosMind.Altar.describeLocation(target.getTile());
+				this.m.Flags.set("Where", where);
+			}
+			catch (e)
+			{
+			}
+		}
+
 		_vars.push([
 			"party",
 			this.getDef().Name
 		]);
 		_vars.push([
 			"where",
-			target != null ? ::ChaosMind.Altar.describeLocation(target.getTile()) : "nearby"
+			where
 		]);
 	}
 

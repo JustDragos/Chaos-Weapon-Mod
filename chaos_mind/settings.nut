@@ -17,37 +17,58 @@
     XPMult = null,
     ExtraRecruits = null,
     SaveSafety = null,
+    CanSpawnDragon = null,
     Duels = null,
     HiddenEnemySpeed = null,
     NormalEnemySpeed = null,
-    RedDragon = null,
 
-    // Mod Settings -> Chaos Mind -> Dev / Game breaking: the Red Dragon contract and test key.
+    // The Red Dragon (lair and contract) is always on since 28 Nov (you: "remove the option to disable
+    // it"); its setting is gone. Kept as a function so every caller still reads it in one place.
     function isRedDragonOn()
     {
-        return this.RedDragon != null && this.RedDragon.getValue() == true;
+        return true;
     }
 
-    // Mod Settings -> Chaos Mind -> Gameplay: game speed for enemy turns that start in sight.
+    // Mod Settings -> Mod specific -> "Can spawn dragon (dev purpose)", off by default (28 Nov,
+    // you: "make a button that is off by default with "Can spawn dragon (dev purpose)""): the Ctrl+D
+    // key and the Summon Red Dragon button only bring a dragon while it's on. The lair and the
+    // contract don't depend on it.
+    function canSpawnDragon()
+    {
+        return this.CanSpawnDragon != null && this.CanSpawnDragon.getValue() == true;
+    }
+
+    // Mod Settings -> Mod specific -> "Dragon respawn (days, 0 = never)", 21 by default (29 Nov, you:
+    // "can you make a respawn timer of 21 days. there should be a setting that let's you change the
+    // respawn time"): days after the Red Dragon is slain until it is back in its Dragon's Roost
+    // (chaos_mind/dragon_lair.nut, checkRespawn). 0: it stays dead.
+    DragonRespawnDays = null,
+
+    function getDragonRespawnDays()
+    {
+        return this.DragonRespawnDays != null ? this.DragonRespawnDays.getValue().tointeger() : 21;
+    }
+
+    // Mod Settings -> Chaos Mind -> Dev / Game breaking (Gameplay until 29 Nov): game speed for enemy turns that start in sight.
     function getNormalEnemySpeed()
     {
         return this.NormalEnemySpeed != null ? this.NormalEnemySpeed.getValue().tofloat() : 1.0;
     }
 
-    // Mod Settings -> Chaos Mind -> Gameplay: game speed for enemy turns that start out of sight
+    // Mod Settings -> Chaos Mind -> Dev / Game breaking (Gameplay until 29 Nov): game speed for enemy turns that start out of sight
     // (chaos_mind/fast_turns.nut). 1 is the normal game.
     function getHiddenEnemySpeed()
     {
-        return this.HiddenEnemySpeed != null ? this.HiddenEnemySpeed.getValue().tofloat() : 25.0;
+        return this.HiddenEnemySpeed != null ? this.HiddenEnemySpeed.getValue().tofloat() : 1.0;
     }
 
-    // Mod Settings -> Chaos Mind -> Dev / Game breaking: leader duels (chaos_mind/duel.nut), off by default.
+    // Mod Settings -> Chaos Mind -> Mod specific: leader duels (chaos_mind/duel.nut), off by default.
     function areDuelsOn()
     {
         return this.Duels != null && this.Duels.getValue() == true;
     }
 
-    // Mod Settings -> Chaos Mind -> Dev / Game breaking: chaos_mind/save_safety.nut, off unless switched on.
+    // Mod Settings -> Chaos Mind -> Mod specific: chaos_mind/save_safety.nut, off unless switched on.
     function isSaveSafetyOn()
     {
         return this.SaveSafety != null && this.SaveSafety.getValue() == true;
@@ -98,12 +119,69 @@
 
     function getAttributeLevelUpsPerLevel()
     {
-        return this.AttributeLevelUps != null ? this.AttributeLevelUps.getValue().tointeger() : 2;
+        return this.AttributeLevelUps != null ? this.AttributeLevelUps.getValue().tointeger() : 1;
     }
 
     function getXPMult()
     {
         return this.XPMult != null ? this.XPMult.getValue().tofloat() : 1.0;
+    }
+
+    // Min / max attribute roll (28 Nov, you, with the level-up window showing +1 on every attribute:
+    // "why is the stat blocked at 1? can we add a setting with "min roll" and "max roll" on stats?").
+    // The +1s are the game's: it rolls values only for the level-ups up to level 11
+    // (Const.XP.MaxLevelWithPerkpoints, fillAttributeLevelUpValues when hired); every level after that
+    // (and every extra round of the setting above on those levels) finds nothing rolled and gives +1
+    // (getAttributeLevelUpValues pushes a 1). With either setting above 0, the values about to be shown
+    // are rolled again between min and max, veteran levels included; each attribute's talent stars
+    // still add as in the game (+1/+2 to the low end, three stars +2 low, +1 high). 0 leaves that end as
+    // the game's own range (Const.AttributesLevelUp, e.g. HP 2-4). Rolled once per level-up: closing
+    // and reopening the window shows the same numbers (RollKey).
+    MinRoll = null,
+    MaxRoll = null,
+
+    function getMinRoll()
+    {
+        return this.MinRoll != null ? this.MinRoll.getValue().tointeger() : 0;
+    }
+
+    function getMaxRoll()
+    {
+        return this.MaxRoll != null ? this.MaxRoll.getValue().tointeger() : 0;
+    }
+
+    function rerollLevelUp( _bro )
+    {
+        local lo = this.getMinRoll();
+        local hi = this.getMaxRoll();
+
+        if ((lo <= 0 && hi <= 0) || _bro.m.LevelUps <= 0 || _bro.m.Attributes.len() == 0)
+        {
+            return;
+        }
+
+        local key = _bro.m.LevelUps + ":" + _bro.m.Attributes[0].len() + ":" + lo + ":" + hi;
+
+        if (("ChaosMindRollKey" in _bro.m) && _bro.m.ChaosMindRollKey == key)
+        {
+            return;
+        }
+
+        local shown = "";
+
+        for (local i = 0; i < ::Const.Attributes.COUNT; ++i)
+        {
+            local range = ::Const.AttributesLevelUp[i];
+            local talent = i < _bro.m.Talents.len() ? _bro.m.Talents[i] : 0;
+            local min = (lo > 0 ? lo : range.Min) + (talent == 3 ? 2 : talent);
+            local max = (hi > 0 ? hi : range.Max) + (talent == 3 ? 1 : 0);
+            local v = ::Math.rand(min, ::Math.max(min, max));
+            _bro.m.Attributes[i][0] = v;
+            shown += (i > 0 ? ", " : "") + v;
+        }
+
+        _bro.m.ChaosMindRollKey <- key;
+        ::logInfo("Chaos Mind: " + _bro.getName() + "'s level-up rolled " + (lo > 0 ? lo : "game") + "-" + (hi > 0 ? hi : "game") + " (Mod Settings): " + shown + ".");
     }
 
     // After the game's updateLevel: multiplies what it just gave.
@@ -162,55 +240,136 @@
 };
 
 // Pages (14 Nov, "put features that modify the game experience like additional recruits per town,
-// red dragon, etc into dev/game breaking category"):
-//  - Gameplay: the turn-speed sliders (they change pacing, not balance).
-//  - Dev / Game breaking: leveling, extra recruits, the Red Dragon, leader duels, save safety.
-// Setting IDs are unchanged, so values already saved (MSU stores them by ID, per save) carry over.
-local gameplay = ::ChaosMind.Mod.ModSettings.addPage("Gameplay");
+// red dragon, etc into dev/game breaking category"; split 29 Nov, you: "can we change it so we have a
+// game altering screen (dev) and then we have another tab "Mod specific" or something similar. I may
+// want to put all the vanilla altering settings inside another mod"):
+//  - Gameplay: the turn-speed sliders, until 29 Nov (you: "put the turn speeds inside that part too");
+//    the tab is gone, they're on Dev / Game breaking.
+//  - Dev / Game breaking: only settings that change the normal game and have nothing to do with Chaos
+//    Mind: leveling, recruiting and enemy turn speeds (chaos_mind/fast_turns.nut). They, their getters in ::ChaosMind.Settings and the settlement /
+//    player hooks at the end of this file can move to another mod together.
+//  - Mod specific: this mod's own switches: dragon spawning (+ the Summon Red Dragon button,
+//    chaos_mind/dragon.nut), leader duels, save safety.
+// Setting IDs are unchanged, so values already saved carry over: MSU stores each setting by mod and
+// setting ID (abstract_setting.getSerDeFlag), not by page.
 local page = ::ChaosMind.Mod.ModSettings.addPage("DevGameBreaking", "Dev / Game breaking");
+local modPage = ::ChaosMind.Mod.ModSettings.addPage("ModSpecific", "Mod specific");
+
+// A "Default" button at the top of each tab (27 Nov, asked for "for every tab: gameplay, dev/game
+// and keybinds"): puts that tab's settings back to the values they're declared with below (MSU's
+// page.resetSettings, the per-tab version of the bottom Reset button). Every default is the normal
+// game's value (27 Nov), so Default turns the tab's changes off. The values change on screen
+// at once; keybinds take effect at once too. Added before the settings so it's the first row; MSU
+// makes the Keybinds page when the mod registers, before any key is added.
+::ChaosMind.Settings.addDefaultButton <- function( _page, _description )
+{
+    try
+    {
+        local button = _page.addButtonSetting(_page.getID() + "Default", "", "Default", _description);
+        button.addCallback(function()
+        {
+            _page.resetSettings();
+            ::logInfo("Chaos Mind: Mod Settings tab '" + _page.getID() + "' set back to its defaults.");
+        });
+
+        // MSU lays settings out two to a row (35rem each); an empty half-row beside the button puts
+        // the tab's settings on rows of their own (27 Nov: "move hidden enemy in the same line as
+        // normal enemy. same with the keybinds screen").
+        _page.addSpacer(_page.getID() + "DefaultSpacer", "35rem", "1rem");
+    }
+    catch (e)
+    {
+        ::logWarning("Chaos Mind: the Default button for the '" + _page.getID() + "' tab could not be added (" + e + ").");
+    }
+};
+
+::ChaosMind.Settings.addDefaultButton(page,
+    "Puts every setting on this tab back to the normal game: 1 perk point and 1 attribute level-up per level, the game's own attribute rolls, XP x1, no extra recruits, no hiring cap, both enemy turn speeds x1.");
+::ChaosMind.Settings.addDefaultButton(modPage,
+    "Puts this tab back to its defaults: dragon spawning off, the dragon back after 21 days, leader duels off, save safety off.");
+
+try
+{
+    ::ChaosMind.Settings.addDefaultButton(::ChaosMind.Mod.ModSettings.getPage("Keybinds"),
+        "Puts every Chaos Mind key back to its original key.");
+}
+catch (e)
+{
+    ::logWarning("Chaos Mind: no Keybinds tab to add a Default button to (" + e + ").");
+}
+
 page.addTitle("LevelingTitle", "Leveling");
 ::ChaosMind.Settings.PerkPoints = page.addRangeSetting("PerkPointsPerLevel", 1, 1, 10, 1, "Perk points per level",
     "How many perk points a brother gets for each level that gives one. 1 is the normal game. Levels without a perk point stay without.");
-// Defaults to 2 (13 Nov, asked for so new runs start with it); MSU keeps each save's own value.
-::ChaosMind.Settings.AttributeLevelUps = page.addRangeSetting("AttributeLevelUpsPerLevel", 2, 1, 5, 1, "Attribute level-ups per level",
-    "How many times a brother raises three attributes for each level he gains. 1 is the normal game; 2 (the default) lets him pick three attributes twice. Each extra time gets its own rolled values.");
+// Defaulted to 2 until 27 Nov; every default is now the normal game ("the mod should have no
+// defaults"). MSU keeps each save's own value.
+::ChaosMind.Settings.AttributeLevelUps = page.addRangeSetting("AttributeLevelUpsPerLevel", 1, 1, 5, 1, "Attribute level-ups per level",
+    "How many times a brother raises three attributes for each level he gains. 1 (the default) is the normal game; 2 lets him pick three attributes twice. Each extra time gets its own rolled values.");
+::ChaosMind.Settings.MinRoll = page.addRangeSetting("MinAttributeRoll", 0, 0, 20, 1, "Min attribute roll (0 = game's)",
+    "Every attribute in a level-up rolls at least this much (talent stars add to it as in the game). Also replaces the flat +1s of levels past 11. 0 (the default) keeps the game's own minimum.");
+::ChaosMind.Settings.MaxRoll = page.addRangeSetting("MaxAttributeRoll", 0, 0, 20, 1, "Max attribute roll (0 = game's)",
+    "Every attribute in a level-up rolls at most this much (three talent stars add 1). Also replaces the flat +1s of levels past 11. 0 (the default) keeps the game's own maximum. If it's below the min, the min is used.");
 ::ChaosMind.Settings.XPMult = page.addRangeSetting("XPMultiplier", 1.0, 0.5, 20.0, 0.5, "XP multiplier",
     "All experience brothers gain is multiplied by this. 1 is the normal game; raise it to level brothers quickly, e.g. for testing.");
 
-// Recruiting (13 Nov). Defaults to 12, asked for as "12 more recruits every town"; MSU keeps each
-// save's own value.
+// Recruiting (13 Nov). Defaulted to 12 ("12 more recruits every town") until 27 Nov, now 0, the
+// normal game. MSU keeps each save's own value.
 page.addTitle("RecruitingTitle", "Recruiting");
-::ChaosMind.Settings.ExtraRecruits = page.addRangeSetting("ExtraRecruits", 12, 0, 20, 1, "Extra recruits per town",
-    "Every town offers this many more recruits each time its recruits refresh (every few days). 0 is the normal game. Changing it in a campaign refreshes every town's recruits at once.");
+::ChaosMind.Settings.ExtraRecruits = page.addRangeSetting("ExtraRecruits", 0, 0, 20, 1, "Extra recruits per town",
+    "Every town offers this many more recruits each time its recruits refresh (every few days). 0 (the default) is the normal game. Changing it in a campaign refreshes every town's recruits at once.");
 // 14 Nov, asked for as "a max buy out cost option. A trackbar, default is not capped and I could
 // cap it at let's say 70 gold or 200". 0 = no cap. Only the price to hire; wages and the tryout fee
 // are unchanged.
 ::ChaosMind.Settings.MaxHiringCost = page.addRangeSetting("MaxHiringCost", 0, 0, 3000, 10, "Max hiring cost (0 = no cap)",
     "No recruit costs more than this many crowns to hire. 0 (the default) leaves prices as they are. Their daily wage and the tryout fee don't change.");
 
-// Red Dragon (14 Nov): the contract at 750 kills and the Ctrl+Shift+D battle test. Off by default
-// since v1.0.1 (on your "Confirmed game breaking" list); a dragon hunt already accepted runs on
-// either way. MSU keeps each save's own value, so saves that had it on keep it on.
-page.addTitle("ContentTitle", "Extra content");
-::ChaosMind.Settings.RedDragon = page.addBooleanSetting("RedDragon", false, "Red Dragon (experimental)",
-    "A seven-hex dragon boss: towns offer a contract to slay it once Chaos Mind has 750 kills, and Ctrl+Shift+D spawns one in any battle for testing. Off by default: it's experimental and can break battles. Off: no new dragon contracts and the test key does nothing; a dragon hunt already accepted goes on.");
+// Enemy turns: on the Gameplay tab until 29 Nov (you: "put the turn speeds inside that part too"),
+// now with the other settings that change the normal game; the Gameplay tab is gone.
+page.addTitle("EnemyTurnsTitle", "Enemy turns");
+// 14 Nov, asked for as "20-30x": enemies out of sight when their turn starts play it this fast.
+// Defaulted to 25 until 27 Nov, now 1, the normal game.
+::ChaosMind.Settings.HiddenEnemySpeed = page.addRangeSetting("HiddenEnemySpeed", 1, 1, 30, 1, "Hidden enemy turn speed",
+    "In every battle, an enemy that is out of sight when its turn starts plays that whole turn this many times faster, even if it walks into view and attacks. 1 (the default) is the normal game. Enemies in sight play at the normal enemy turn speed; your brothers at normal speed.");
+// 14 Nov: the same for enemies in sight when their turn starts. Army of the Past skeletons use the
+// hidden speed either way.
+::ChaosMind.Settings.NormalEnemySpeed = page.addRangeSetting("NormalEnemySpeed", 1, 1, 30, 1, "Normal enemy turn speed",
+    "In every battle, an enemy you can see when its turn starts plays that whole turn this many times faster. 1 (the default) is the normal game. Your brothers and allies always play at normal speed; Army of the Past skeletons use the hidden enemy turn speed.");
+
+// Red Dragon (14 Nov): the contract at 750 kills. Its on/off setting was removed 28 Nov (you:
+// "remove the option to disable it"): the Dragon's Roost and the contract are always in the game. A
+// value an older save stored for "RedDragon" is simply not read any more. The title stays for the
+// Summon Red Dragon button (chaos_mind/dragon.nut).
+modPage.addTitle("ContentTitle", "Extra content");
+::ChaosMind.Settings.CanSpawnDragon = modPage.addBooleanSetting("CanSpawnDragon", false, "Can spawn dragon (dev purpose)",
+    "On: the dragon key (Ctrl+D) and the Summon Red Dragon button land a Red Dragon next to your company on the world map. Off (the default): both do nothing but say it's off. For testing; the Dragon's Roost and the 750-kill contract are there either way.");
+// The Summon Red Dragon button (15 Nov), right under the setting it needs (29 Nov: it was added in
+// chaos_mind/dragon.nut, which loads later, so it sat last on the tab, under Experimental). The
+// callback runs on the press, when chaos_mind/dragon.nut is long loaded.
+try
+{
+    local summon = modPage.addButtonSetting("SummonRedDragon", "", "Summon Red Dragon",
+        "After you close Mod Settings, a Red Dragon lands next to your company on the world map and attacks it (pressed in a battle, it comes once you're back on the map). The same as the Ctrl+D key. Needs 'Can spawn dragon (dev purpose)' on.");
+    summon.addCallback(function()
+    {
+        ::ChaosMind.Dragon.requestSummon();
+    });
+}
+catch (e)
+{
+    ::logWarning("Chaos Mind: the 'Summon the Red Dragon' button could not be added (" + e + ").");
+}
+::ChaosMind.Settings.DragonRespawnDays = modPage.addRangeSetting("DragonRespawnDays", 21, 0, 100, 1, "Dragon respawn (days, 0 = never)",
+    "Days after the Red Dragon is slain until it returns to its Dragon's Roost, which stays on the map, empty, until then (Ctrl+F shows where and when). A returned dragon pays no bounty and brings no new contract; its hoard is the reward. 0: it never returns. Changing it counts from the day it was slain.");
 
 // Leader duels (13 Nov, evening), off by default because every duel crashed at round start
 // ("Class/Structure with key "" is not registered").
-page.addTitle("ExperimentalTitle", "Experimental");
-::ChaosMind.Settings.Duels = page.addBooleanSetting("LeaderDuels", false, "Leader duels (experimental)",
+modPage.addTitle("ExperimentalTitle", "Experimental");
+::ChaosMind.Settings.Duels = modPage.addBooleanSetting("LeaderDuels", false, "Leader duels (experimental)",
     "When you engage a party with a leader, he may challenge one of your men to a duel first. Off by default: duels have crashed the game at their first round. Turn on only to test them.");
-// 14 Nov, asked for as "20-30x": enemies out of sight when their turn starts play it this fast.
-::ChaosMind.Settings.HiddenEnemySpeed = gameplay.addRangeSetting("HiddenEnemySpeed", 25, 1, 30, 1, "Hidden enemy turn speed",
-    "In every battle, an enemy that is out of sight when its turn starts plays that whole turn this many times faster, even if it walks into view and attacks. 1 is the normal game. Enemies in sight play at the normal enemy turn speed; your brothers at normal speed.");
-// 14 Nov: the same for enemies in sight when their turn starts. Army of the Past skeletons use the
-// hidden speed either way.
-::ChaosMind.Settings.NormalEnemySpeed = gameplay.addRangeSetting("NormalEnemySpeed", 1, 1, 30, 1, "Normal enemy turn speed",
-    "In every battle, an enemy you can see when its turn starts plays that whole turn this many times faster. 1 (the default) is the normal game. Your brothers and allies always play at normal speed; Army of the Past skeletons use the hidden enemy turn speed.");
 
 // Saves that load without the mod (13 Nov, evening), off by default after its first version
 // corrupted a save (chaos_mind/save_safety.nut).
-::ChaosMind.Settings.SaveSafety = page.addBooleanSetting("SaveSafety", false, "Saves load without the mod (experimental)",
+::ChaosMind.Settings.SaveSafety = modPage.addBooleanSetting("SaveSafety", false, "Saves load without the mod (experimental)",
     "When saving, keep this mod's items, perks and contracts as plain data so the save still loads if the mod is removed; they come back when it's installed again. Off by default: its first version corrupted a save. Before the sword is claimed, saves always need the mod.");
 
 try
@@ -334,6 +493,40 @@ catch (e)
     else
     {
         ::logWarning("Chaos Mind: player has no updateLevel; the perk point and attribute settings are off.");
+    }
+
+    if (q.contains("getAttributeLevelUpValues", true))
+    {
+        q.getAttributeLevelUpValues = @(__original) function( ... )
+        {
+            local args = [ this ];
+            args.extend(vargv);
+
+            // The game fills in its +1s first (veteran levels); then the setting's roll replaces them.
+            // A second call returns the rolled values.
+            local ret = __original.acall(args);
+
+            try
+            {
+                local key = ("ChaosMindRollKey" in this.m) ? this.m.ChaosMindRollKey : null;
+                ::ChaosMind.Settings.rerollLevelUp(this);
+
+                if ((("ChaosMindRollKey" in this.m) ? this.m.ChaosMindRollKey : null) != key)
+                {
+                    ret = __original.acall(args);
+                }
+            }
+            catch (e)
+            {
+                ::logWarning("Chaos Mind: the min/max attribute roll could not be applied (" + e + ").");
+            }
+
+            return ret;
+        }
+    }
+    else
+    {
+        ::logWarning("Chaos Mind: player has no getAttributeLevelUpValues; the min/max attribute roll settings are off.");
     }
 
     if (q.contains("addXP", true))

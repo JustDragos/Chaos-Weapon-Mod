@@ -161,10 +161,57 @@
         return ns + "-" + ew;
     }
 
-    // "at X, Y: 9 tiles north-east of Erlstadt; 23 tiles north of your company".
+    // Where a tile is, in words (27 Nov: "remove the coordinates and just add like in the snow zone"):
+    // its terrain, e.g. "in the snow", "in the mountains" (hills next to a mountain), "on the steppe".
+    TerrainWords = {
+        Plains = "on the plains", Swamp = "in the swamps", Hills = "in the hills", Forest = "in the forest",
+        SnowyForest = "in the snowy forest", LeaveForest = "in the forest", AutumnForest = "in the autumn forest",
+        Mountains = "in the mountains", Urban = "by a town", Farmland = "among the farms", Snow = "in the snow",
+        Badlands = "in the badlands", Tundra = "in the tundra", Steppe = "on the steppe", Shore = "on the coast",
+        Desert = "in the desert", Oasis = "at an oasis", Ocean = "at sea"
+    },
+
+    function describeTerrain( _tile )
+    {
+        local types = ::Const.World.TerrainType;
+        local name = null;
+
+        foreach (key, value in types)
+        {
+            // Plains and Land share a number; the table's words only know Plains.
+            if (value == _tile.Type && (key in this.TerrainWords))
+            {
+                name = key;
+                break;
+            }
+        }
+
+        if (name == "Hills" && "Mountains" in types)
+        {
+            for (local i = 0; i < 6; ++i)
+            {
+                if (_tile.hasNextTile(i) && _tile.getNextTile(i).Type == types.Mountains)
+                {
+                    return this.TerrainWords.Mountains;
+                }
+            }
+        }
+
+        return name != null ? this.TerrainWords[name] : "in the wilds";
+    }
+
+    // "in the snow, 9 tiles north-east of Erlstadt; 23 tiles north of your company".
     function describeLocation( _tile )
     {
-        local text = "at " + _tile.SquareCoords.X + ", " + _tile.SquareCoords.Y;
+        local text = "out there";
+
+        try
+        {
+            text = this.describeTerrain(_tile);
+        }
+        catch (e)
+        {
+        }
 
         local nearest = null;
         local nearestDistance = 9999;
@@ -182,7 +229,7 @@
 
         if (nearest != null)
         {
-            text += ": " + nearestDistance + " tiles " + this.getCompassDirection(nearest.getTile(), _tile) + " of " + nearest.getName();
+            text += ", " + nearestDistance + " tiles " + this.getCompassDirection(nearest.getTile(), _tile) + " of " + nearest.getName();
         }
 
         local player = ::World.State.getPlayer();
@@ -222,7 +269,7 @@
 
         local text = this.getDirectionText();
         ::logInfo("Chaos Mind: " + text);
-        return ::ChaosMind.Notice.toggle("The Frozen Eye", [ text ]);
+        return ::ChaosMind.Notice.toggle("The Frozen Eye", ::ChaosMind.Dragon.withLair([ text ]));
     }
 
     // Called on new campaigns and on every load; only spawns if the altar is missing.

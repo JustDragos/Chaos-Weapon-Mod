@@ -28,11 +28,12 @@ this.chaos_mind_dragon_airborne_effect <- this.inherit("scripts/skills/skill", {
 		{
 		}
 
-		foreach (name in [ "body", "status_rooted", "status_stunned", "arrow" ])
+		// The base (socket) comes and goes with the body (28 Nov).
+		foreach (name in [ "body", "socket", "status_rooted", "status_stunned", "arrow" ])
 		{
 			try
 			{
-				actor.getSprite(name).Visible = _visible && name == "body";
+				actor.getSprite(name).Visible = _visible && (name == "body" || name == "socket");
 			}
 			catch (e)
 			{

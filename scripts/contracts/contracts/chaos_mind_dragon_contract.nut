@@ -1,7 +1,10 @@
 // The Red Dragon as a real contract (::ChaosMind.Contracts): offered by the town the company is in
-// once the blade has ::ChaosMind.Dragon.Kills kills, negotiated like any other. Accepting spawns the
-// dragon's party near the town (::ChaosMind.Dragon.spawnTarget). Once it is dead, the company
-// returns to the town to be paid. It can't fail. Same shape as chaos_mind_aura_contract.
+// once the blade has ::ChaosMind.Dragon.Kills kills, negotiated like any other. Since 27 Nov it sends
+// the company to the dragon's lair (chaos_mind/dragon_lair.nut): accepting marks the Dragon's Roost
+// on the map. Only if there is no lair (none could be placed) does it spawn the old roaming party
+// near the town (::ChaosMind.Dragon.spawnTarget). Once the dragon is dead, the company returns to
+// the town to be paid. It can't fail. A dragon slain before the contract is never offered (state 2).
+// Same shape as chaos_mind_aura_contract.
 this.chaos_mind_dragon_contract <- this.inherit("scripts/contracts/contract", {
 	m = {
 		Target = null,
@@ -44,7 +47,7 @@ this.chaos_mind_dragon_contract <- this.inherit("scripts/contracts/contract", {
 			function start()
 			{
 				this.Contract.m.BulletpointsObjectives = [
-					"Slay the Red Dragon near " + this.Contract.m.Home.getName()
+					this.Contract.getObjective()
 				];
 				this.Contract.setScreen("Task");
 			}
@@ -67,7 +70,7 @@ this.chaos_mind_dragon_contract <- this.inherit("scripts/contracts/contract", {
 			function start()
 			{
 				this.Contract.m.BulletpointsObjectives = [
-					"Slay the Red Dragon near " + this.Contract.m.Home.getName()
+					this.Contract.getObjective()
 				];
 
 				if (this.Contract.m.Target != null && !this.Contract.m.Target.isNull())
@@ -78,12 +81,13 @@ this.chaos_mind_dragon_contract <- this.inherit("scripts/contracts/contract", {
 
 			function update()
 			{
-				if (this.Contract.m.Target != null && !this.Contract.m.Target.isNull() && this.Contract.m.Target.isAlive())
+				local d = ::ChaosMind.Dragon;
+
+				// The lair stays when the dragon dies (29 Nov), so the dragon being slain ends the hunt.
+				if (d.getState() != 2 && this.Contract.m.Target != null && !this.Contract.m.Target.isNull() && this.Contract.m.Target.isAlive())
 				{
 					return;
 				}
-
-				local d = ::ChaosMind.Dragon;
 
 				if (!this.Flags.has("Spawned"))
 				{
@@ -93,11 +97,17 @@ this.chaos_mind_dragon_contract <- this.inherit("scripts/contracts/contract", {
 					return;
 				}
 
-				this.World.Flags.set(d.StateFlag, 2);
+				d.markSlain();	// state 2, and the respawn timer starts (29 Nov)
 				this.World.Flags.set(d.TargetFlag, 0);
 				::logInfo("Chaos Mind: the Red Dragon is slain; its contract is done.");
-				this.Contract.setScreen("Victory");
-				this.World.Contracts.showActiveContract();
+
+				// Slain at its lair: the lair's own victory screen has already been shown.
+				if (!this.Flags.has("Lair"))
+				{
+					this.Contract.setScreen("Victory");
+					this.World.Contracts.showActiveContract();
+				}
+
 				this.Contract.setState("Return");
 			}
 		});
@@ -216,10 +226,48 @@ this.chaos_mind_dragon_contract <- this.inherit("scripts/contracts/contract", {
 		});
 	}
 
-	// Accepting: the dragon's party near the town.
+	function getObjective()
+	{
+		if (this.m.Flags.has("Lair") || ::ChaosMind.DragonLair.find() != null)
+		{
+			return "Slay the Red Dragon in its lair, the " + ::ChaosMind.DragonLair.Name + ", among the mountains";
+		}
+
+		return "Slay the Red Dragon near " + this.m.Home.getName();
+	}
+
+	// Accepting: the dragon's lair, marked on the map; without one, the old party near the town.
 	function spawnTarget()
 	{
 		local d = ::ChaosMind.Dragon;
+		local lair = null;
+
+		try
+		{
+			lair = ::ChaosMind.DragonLair.find();
+
+			if (lair == null)
+			{
+				lair = ::ChaosMind.DragonLair.spawn();
+			}
+		}
+		catch (e)
+		{
+			::logError("Chaos Mind: the Red Dragon contract could not find the dragon's lair (" + e + ").");
+		}
+
+		if (lair != null)
+		{
+			this.World.Flags.set(d.StateFlag, 1);
+			this.World.Flags.set(d.TargetFlag, lair.getID());
+			::ChaosMind.markTarget(lair);
+			this.m.Target = this.WeakTableRef(lair);
+			this.m.Flags.set("Spawned", true);
+			this.m.Flags.set("Lair", true);
+			::logInfo("Chaos Mind: the Red Dragon contract marks the " + ::ChaosMind.DragonLair.Name + " " + ::ChaosMind.Altar.describeLocation(lair.getTile()) + ".");
+			return;
+		}
+
 		d.Town = this.World.getEntityByID(this.m.Home.getID());
 		local party = null;
 
@@ -246,6 +294,11 @@ this.chaos_mind_dragon_contract <- this.inherit("scripts/contracts/contract", {
 		local party = ::ChaosMind.Dragon.getTarget();
 		this.m.Target = party != null ? this.WeakTableRef(party) : null;
 		this.m.Flags.set("Spawned", true);
+
+		if (::ChaosMind.DragonLair.isLair(party))
+		{
+			this.m.Flags.set("Lair", true);
+		}
 	}
 
 	function onClear()

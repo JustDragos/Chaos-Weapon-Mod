@@ -53,3 +53,32 @@
 	width: 100% !important;
 	height: 100% !important;
 }
+
+/* The scrolling list (28 Nov, Ctrl+B): a fixed-height box, one row per boss. */
+.chaos-notice-list
+{
+	height: 40.0rem;
+	overflow-y: auto;
+	margin-top: 0.4rem;
+	padding: 0 1.0rem 0 0;
+	box-sizing: border-box;
+	border-top: 0.1rem solid rgba(0, 0, 0, 0.45);
+	border-bottom: 0.1rem solid rgba(0, 0, 0, 0.45);
+}
+
+.chaos-notice-row
+{
+	text-align: left;
+	padding: 0.7rem 0.8rem;
+	border-bottom: 0.1rem solid rgba(0, 0, 0, 0.3);
+}
+
+.chaos-notice-row:nth-child(odd)
+{
+	background-color: rgba(0, 0, 0, 0.15);
+}
+
+.chaos-notice-row-name
+{
+	margin-bottom: 0.2rem;
+}

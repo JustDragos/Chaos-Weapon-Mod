@@ -1,7 +1,7 @@
 // Fast enemy turns (14 Nov), every battle. Asked for as "skip the not seen adversaries and just
 // teleport them... maybe a 1k% speedup", then "make it 20-30x, I don't care if I see what it does".
 //  - An enemy out of the player's sight when its turn starts (a silhouette in the turn bar) plays
-//    that whole turn at Mod Settings -> Gameplay -> "Hidden enemy turn speed" (default 25x), with
+//    that whole turn at Mod Settings -> Dev / Game breaking (Gameplay until 29 Nov) -> "Hidden enemy turn speed" (default 1x, the normal game, since 27 Nov), with
 //    the game's "Faster AI Movement" on. It stays fast even if it walks into view and attacks.
 //  - Not a teleport: the navigator's walk charges AP and fatigue per tile and runs the step hooks
 //    (zone of control, the Chaos Circle's slow zone), and the AI waits for it to end.
@@ -67,7 +67,7 @@
             return hidden;
         }
 
-        // Enemies in sight (14 Nov): Mod Settings -> Gameplay -> "Normal enemy turn speed". Allies the
+        // Enemies in sight (14 Nov): Mod Settings -> Dev / Game breaking -> "Normal enemy turn speed". Allies the
         // AI moves (caravan guards, militia) stay at normal speed.
         try
         {
