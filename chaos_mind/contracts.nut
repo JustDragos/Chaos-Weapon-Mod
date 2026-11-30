@@ -383,7 +383,9 @@
 
     // ---- Save safety (chaos_mind/save_safety.nut) ----
 
-    // The accepted contract as "key|homeID|factionID|employerID|pool|completion|advance|state|tier".
+    // The accepted contract as "key|homeID|factionID|employerID|pool|completion|advance|state|tier|homeName".
+    // The town's name was added 1 Dec: an older save's home ID no longer matched any entity after
+    // loading, and the rebuild failed with "the index 'getName' does not exist".
     function record( _contract )
     {
         local key = this.getKey(_contract);
@@ -401,7 +403,31 @@
         local tier = _contract.m.Flags.has("Tier") ? _contract.m.Flags.get("Tier") : 0;
         local employer = ("EmployerID" in _contract.m) ? _contract.m.EmployerID : 0;
         return key + "|" + _contract.m.Home.getID() + "|" + _contract.getFaction() + "|" + employer + "|"
-            + p.Pool + "|" + p.Completion + "|" + p.Advance + "|" + state + "|" + tier;
+            + p.Pool + "|" + p.Completion + "|" + p.Advance + "|" + state + "|" + tier + "|" + _contract.m.Home.getName();
+    }
+
+    // The contract's town: by its saved ID, else by its saved name (records from 1 Dec on).
+    function findHome( _p )
+    {
+        local home = ::World.getEntityByID(_p[1].tointeger());
+
+        if (home != null && home.isAlive())
+        {
+            return home;
+        }
+
+        if (_p.len() > 9)
+        {
+            foreach (town in ::World.EntityManager.getSettlements())
+            {
+                if (town != null && town.isAlive() && town.getName() == _p[9])
+                {
+                    return town;
+                }
+            }
+        }
+
+        return null;
     }
 
     // Rebuilds the accepted contract after loading. If anything fails, the hunt still runs without
@@ -422,19 +448,26 @@
             return;
         }
 
+        local added = null;
+
         try
         {
             local p = split(text, "|");
             local key = p[0];
-            local home = ::World.getEntityByID(p[1].tointeger());
+            local home = this.findHome(p);
+
+            // Without its town the contract can't run (its screens name the town). Give up before it
+            // is added, so no half-built contract is left in the list; the hunt goes on without it.
+            if (home == null)
+            {
+                ::logWarning("Chaos Mind: the saved " + key + " contract's town wasn't found after loading; the hunt goes on without the contract.");
+                return;
+            }
+
             local c = ::new(this.Types[key].Script);
             c.m.IsRestoring = true;
             c.setFaction(p[2].tointeger());
-
-            if (home != null)
-            {
-                c.setHome(home);
-            }
+            c.setHome(home);
 
             local employer = p[3].tointeger();
 
@@ -451,6 +484,7 @@
             }
 
             ::World.Contracts.addContract(c);
+            added = c;
             c.start();
             c.m.Payment.Pool = p[4].tofloat();
             c.m.Payment.Completion = p[5].tofloat();
@@ -465,6 +499,18 @@
         catch (e)
         {
             ::logError("Chaos Mind: could not rebuild the saved Chaos Mind contract (" + e + "); the hunt goes on without it.");
+
+            // Don't leave a half-built contract in the town's list.
+            if (added != null)
+            {
+                try
+                {
+                    ::World.Contracts.removeContract(added);
+                }
+                catch (e2)
+                {
+                }
+            }
         }
     }
 };
