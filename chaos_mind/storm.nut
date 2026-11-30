@@ -31,6 +31,7 @@
 
     // The town the event is about, between the click and the end of the battle.
     Town = null,
+    Started = false,
     Placeholder = null,
 
     function isOn()
@@ -77,6 +78,7 @@
     function offer( _town )
     {
         this.Town = _town;
+        this.Started = false;
         ::logInfo("Chaos Mind: the gates of " + _town.getName() + " are shut; offering to storm it" + (this.isRaided(_town) ? " (it's still Raided)." : "."));
         ::World.Events.fire(this.EventID);
     }
@@ -195,11 +197,14 @@
     {
         local town = this.getTown();
 
-        if (town == null)
+        // Once per offer: the first build charged the relation on every click while the battle
+        // failed to start.
+        if (town == null || this.Started)
         {
             return;
         }
 
+        this.Started = true;
         this.declareWar(town);
         local defenders = this.getDefenders(town);
 
@@ -262,7 +267,10 @@
 
         _event.registerToShowAfterCombat("Victory", "Defeat");
         ::logInfo("Chaos Mind: the company storms " + town.getName() + " (size " + this.getSize(town) + (walled ? ", walls" : ", palisade") + "); defenders: " + text.reduce(@(a, b) a + "; " + b) + ".");
-        ::World.State.startScriptedCombat(p, true, true, true);
+        // Not player-initiated, combatants hidden: the loading-screen path every game event uses.
+        // (true, true) asks for the pre-battle dialog, which never opens over the event screen;
+        // the first build did that and nothing happened (1 Dec).
+        ::World.State.startScriptedCombat(p, false, false, true);
     }
 
     // The event's Victory screen: what the company takes. Returns { Crowns, Items = [names] }.
