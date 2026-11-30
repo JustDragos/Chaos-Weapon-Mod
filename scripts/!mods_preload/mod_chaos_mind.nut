@@ -46,6 +46,7 @@ mod.queue(">mod_msu", ">mod_legends", function()
     ::include("chaos_mind/storm");
     ::include("chaos_mind/mask");
     ::include("chaos_mind/world_edge");
+    ::include("chaos_mind/rumors");
     ::include("chaos_mind/guide");
     ::include("chaos_mind/quest");
     ::include("chaos_mind/aura");

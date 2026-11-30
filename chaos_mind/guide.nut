@@ -144,6 +144,7 @@
             "- 100 kills: the blade awakens as Chaos Mind, the Devourer, and gives the company the Soul Arrow.",
             "- 100, 200 and 500 kills: each opens a part of the Black Skull hunt, which makes the blade give its wielder more max fatigue (see The Black Skull).",
             "- Every " + ::ChaosMind.Settings.getNobleWrathKills() + " kills (Mod Settings, Mod specific: Deteriorate relationship threshold): the town nearest the fight hears of the slaughter and loses " + ::ChaosMind.NobleWrath.TownLoss + " relation with your company, and the noble house that owns it " + ::ChaosMind.NobleWrath.HouseLoss + ", paid when you're back on the world map.",
+            "- 100, 250 and 500 kills: tavern patrons start telling rumors about your company and its blade, more often the more it has killed.",
             "- 250, 500 and 750 kills: the world map grows purple edges, a thin band, then a thicker shifting glow, then veins like the blade's own.",
             "- 500 kills: the gorged form. The blade changes its look. Every kill the wielder makes improves his mood by 1, and after a Brother or Mass Sacrifice he becomes Confident.",
             "# Granted skills",
