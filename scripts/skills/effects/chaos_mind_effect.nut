@@ -171,6 +171,16 @@ this.chaos_mind_effect <- this.inherit("scripts/skills/skill", {
 			::logWarning("Chaos Mind: could not check the kill against the Black Skull (" + e + ").");
 		}
 
+		// Every 100th kill: the nobles of the nearest town think less of the company.
+		try
+		{
+			::ChaosMind.NobleWrath.onSwordKill(weapon, user);
+		}
+		catch (e)
+		{
+			::logWarning("Chaos Mind: could not queue the nobles' anger (" + e + ").");
+		}
+
 		// Lost, sold or never received: every kill brings the Chaos Guide back to the stash.
 		try
 		{

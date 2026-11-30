@@ -49,6 +49,17 @@
         return this.DragonRespawnDays != null ? this.DragonRespawnDays.getValue().tointeger() : 21;
     }
 
+    // Mod Settings -> Mod specific -> "Deteriorate relationship threshold", 100 by default, 1-1000
+    // (30 Nov, you: "make a mod specific setting with "deteriorate relationship threshold" initially at
+    // 100 kills, I can change it to let's say 1 to 1000"): every this many blade kills, the nobles of
+    // the nearest town lose relation (chaos_mind/noble_wrath.nut).
+    NobleWrathKills = null,
+
+    function getNobleWrathKills()
+    {
+        return this.NobleWrathKills != null ? ::Math.max(1, this.NobleWrathKills.getValue().tointeger()) : 100;
+    }
+
     // Mod Settings -> Chaos Mind -> Dev / Game breaking (Gameplay until 29 Nov): game speed for enemy turns that start in sight.
     function getNormalEnemySpeed()
     {
@@ -286,7 +297,7 @@ local modPage = ::ChaosMind.Mod.ModSettings.addPage("ModSpecific", "Mod specific
 ::ChaosMind.Settings.addDefaultButton(page,
     "Puts every setting on this tab back to the normal game: 1 perk point and 1 attribute level-up per level, the game's own attribute rolls, XP x1, no extra recruits, no hiring cap, both enemy turn speeds x1.");
 ::ChaosMind.Settings.addDefaultButton(modPage,
-    "Puts this tab back to its defaults: dragon spawning off, the dragon back after 21 days, leader duels off, save safety off.");
+    "Puts this tab back to its defaults: dragon spawning off, the dragon back after 21 days, the nearest town angered every 100 blade kills, leader duels off, save safety off.");
 
 try
 {
@@ -360,6 +371,12 @@ catch (e)
 }
 ::ChaosMind.Settings.DragonRespawnDays = modPage.addRangeSetting("DragonRespawnDays", 21, 0, 100, 1, "Dragon respawn (days, 0 = never)",
     "Days after the Red Dragon is slain until it returns to its Dragon's Roost, which stays on the map, empty, until then (Ctrl+F shows where and when). A returned dragon pays no bounty and brings no new contract; its hoard is the reward. 0: it never returns. Changing it counts from the day it was slain.");
+
+// Noble wrath (30 Nov): how many blade kills between each loss of relation with the nobles of the
+// nearest town (chaos_mind/noble_wrath.nut). On its own row, under its own title.
+modPage.addTitle("DifficultyTitle", "Difficulty");
+::ChaosMind.Settings.NobleWrathKills = modPage.addRangeSetting("NobleWrathKills", 100, 1, 1000, 1, "Deteriorate relationship threshold",
+    "Every this many Chaos Mind kills (100 by default), the town nearest the fight loses 10 relation with your company and the noble house that owns it 3, once you're back on the world map. Counted on the blade's total: at 100 it happens at 100, 200, 300 kills and so on.");
 
 // Leader duels (13 Nov, evening), off by default because every duel crashed at round start
 // ("Class/Structure with key "" is not registered").

@@ -143,6 +143,7 @@
             "# Milestones",
             "- 100 kills: the blade awakens as Chaos Mind, the Devourer, and gives the company the Soul Arrow.",
             "- 100, 200 and 500 kills: each opens a part of the Black Skull hunt, which makes the blade give its wielder more max fatigue (see The Black Skull).",
+            "- Every " + ::ChaosMind.Settings.getNobleWrathKills() + " kills (Mod Settings, Mod specific: Deteriorate relationship threshold): the town nearest the fight hears of the slaughter and loses " + ::ChaosMind.NobleWrath.TownLoss + " relation with your company, and the noble house that owns it " + ::ChaosMind.NobleWrath.HouseLoss + ", paid when you're back on the world map.",
             "- 500 kills: the gorged form. The blade changes its look. Every kill the wielder makes improves his mood by 1, and after a Brother or Mass Sacrifice he becomes Confident.",
             "# Granted skills",
             "- Carnal Storage, Brother Sacrifice and Mass Sacrifice, while it's equipped. Each has its own chapter."
