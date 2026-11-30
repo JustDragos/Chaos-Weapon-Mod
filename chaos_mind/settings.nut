@@ -55,6 +55,15 @@
     // the nearest town lose relation (chaos_mind/noble_wrath.nut).
     NobleWrathKills = null,
 
+    // Mod Settings -> Mod specific -> "Storm hostile towns", on by default (30 Nov, you: "is there no
+    // way to attack the town?" ... "Yes, build it"): chaos_mind/storm.nut.
+    StormTowns = null,
+
+    function isStormOn()
+    {
+        return this.StormTowns == null || this.StormTowns.getValue() == true;
+    }
+
     function getNobleWrathKills()
     {
         return this.NobleWrathKills != null ? ::Math.max(1, this.NobleWrathKills.getValue().tointeger()) : 100;
@@ -297,7 +306,7 @@ local modPage = ::ChaosMind.Mod.ModSettings.addPage("ModSpecific", "Mod specific
 ::ChaosMind.Settings.addDefaultButton(page,
     "Puts every setting on this tab back to the normal game: 1 perk point and 1 attribute level-up per level, the game's own attribute rolls, XP x1, no extra recruits, no hiring cap, both enemy turn speeds x1.");
 ::ChaosMind.Settings.addDefaultButton(modPage,
-    "Puts this tab back to its defaults: dragon spawning off, the dragon back after 21 days, the nearest town angered every 100 blade kills, leader duels off, save safety off.");
+    "Puts this tab back to its defaults: dragon spawning off, the dragon back after 21 days, the nearest town angered every 100 blade kills, hostile towns can be stormed, leader duels off, save safety off.");
 
 try
 {
@@ -377,6 +386,8 @@ catch (e)
 modPage.addTitle("DifficultyTitle", "Difficulty");
 ::ChaosMind.Settings.NobleWrathKills = modPage.addRangeSetting("NobleWrathKills", 100, 1, 1000, 1, "Deteriorate relationship threshold",
     "Every this many Chaos Mind kills (100 by default), the town nearest the fight loses 10 relation with your company and the noble house that owns it 3, once you're back on the world map. Counted on the blade's total: at 100 it happens at 100, 200, 300 kills and so on.");
+::ChaosMind.Settings.StormTowns = modPage.addBooleanSetting("StormTowns", true, "Storm hostile towns",
+    "On (the default): a town that shuts its gates on your company can be stormed. Walk into it and choose to attack: it costs relation with the town and its lords, and you fight its militia (and its lords' soldiers if they're hostile too) behind its walls. Win, and you take coin and market goods and leave it Raided for 7 days. Off: closed towns stay closed, as in the normal game.");
 
 // Leader duels (13 Nov, evening), off by default because every duel crashed at round start
 // ("Class/Structure with key "" is not registered").

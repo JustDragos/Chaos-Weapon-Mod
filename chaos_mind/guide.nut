@@ -297,6 +297,20 @@
             : "- Once slain, it never returns (Mod Settings, Mod specific: Dragon respawn is 0).");
 
         chapters.push({ Title = "The Red Dragon", Kind = "quest", Lines = dragonLines });
+        local storm = ::ChaosMind.Storm;
+        chapters.push({ Title = "Storming Towns", Kind = "event", Lines = [
+            "A town whose gates are shut on your company can be taken by force.",
+            "# When",
+            "- Walk into a town that won't let you in: it no longer likes your company (its own bar in Factions & Relations, or for castles and southern cities its lords').",
+            "- Blade kills sour the nearest town (see Chaos Mind, Milestones), so the blade's slaughter closes gates on its own.",
+            "# The attack",
+            "- Choosing to storm costs " + storm.StormTownLoss + " relation with the town and " + storm.StormHouseLoss + " with its lords, win or lose.",
+            "- Defenders: its militia, plus its lords' soldiers if the lords are hostile too (southern cities: the city's soldiers), behind a palisade (villages) or stone walls (castles, southern cities). They grow with the town's size and your company's strength. Parties standing at the town may join.",
+            "# The spoils",
+            "- Win: about " + storm.LootPerSize + " crowns per size of the town, up to " + storm.LootItems + " goods from its market, and the town is Raided for " + storm.RaidedDays + " days (fewer recruits, poorer shops). It can't be stormed again while Raided.",
+            "- Lose or retreat: nothing more; the relation is already lost.",
+            "- Turn it off in Mod Settings, Mod specific: Storm hostile towns" + (::ChaosMind.Settings.isStormOn() ? " (on now)." : " (off now).")
+        ]});
         chapters.push({ Title = "Carnal Storage", Kind = "ability", Lines = [
             "A skill granted by Chaos Mind. 0 AP. It opens a window where the wielder trades his own body for energy, and spends energy on damage.",
             "# Sacrifices",
