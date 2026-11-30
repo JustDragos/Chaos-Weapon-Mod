@@ -311,16 +311,19 @@
             "- Win: about " + storm.LootPerSize + " crowns per size of the town, up to " + storm.LootItems + " goods from its market, and the town is Raided for " + storm.RaidedDays + " days (fewer recruits, poorer shops). It can't be stormed again while Raided.",
             "- Lose or retreat: nothing more; the relation is already lost.",
             "- Turn it off in Mod Settings, Mod specific: Storm hostile towns" + (::ChaosMind.Settings.isStormOn() ? " (on now)." : " (off now)."),
-            "- While the blade's wielder wears the Faceless Mask, closed towns let you in instead; take it off to storm one."
+            "- While the whole company wears Chameleon Masks, closed towns let you in instead; unmask to storm one."
         ]});
-        chapters.push({ Title = "Faceless Mask", Kind = "item", Lines = [
-            "A helmet. Behind it, the Chaos Mind's wielder is just another sellsword at the gate.",
-            "- Only works on the brother holding the blade, worn in his head slot. It protects little: only " + ::ChaosMind.Mask.Durability + " durability, so the masked wielder takes head hits almost bare.",
-            "- While he wears it, towns that shut their gates on your company (red names on the map) let you in to trade, hire and take contracts, and their names turn purple. Take it off and they're red and closed again.",
-            "- While he wears it, the parties of noble houses, town militias and southern city states don't attack you, and their names are purple too. You can still attack them. Bandits, beasts and the rest still come for you.",
+        local maskCount = ::ChaosMind.Mask.count();
+        chapters.push({ Title = "Chameleon Mask", Kind = "item", Lines = [
+            "A hooded chameleon mask. Absurd up close; from the gate, one more hired sword among many.",
+            "- It only works when every brother in the company wears one in his head slot. The blade plays no part.",
+            "- It protects little: only " + ::ChaosMind.Mask.Durability + " durability, so a masked brother takes head hits almost bare.",
+            "- While the whole company is masked, unfriendly noble houses, towns and southern city states (red names on the map) turn purple: their parties don't attack you, and their towns let you in to trade, hire and take contracts. Unmask anyone and they're red, hostile and closed again.",
+            "- Your relations with them don't change; the masks only hide who you are. You can still attack them.",
+            "- Bandits, beasts and the rest still come for you.",
             "- A masked company can't storm a town: it simply walks in.",
             "- Sold by armorers, and now and then at a market.",
-            ::ChaosMind.Mask.isActive() ? "- Worn now by " + ::ChaosMind.Mask.getWearer().getName() + "." : "- Nobody with the blade wears it now."
+            "- Masked now: " + maskCount[0] + " of " + maskCount[1] + " brothers" + (::ChaosMind.Mask.isActive() ? " (the masks work)." : ".")
         ]});
         chapters.push({ Title = "Carnal Storage", Kind = "ability", Lines = [
             "A skill granted by Chaos Mind. 0 AP. It opens a window where the wielder trades his own body for energy, and spends energy on damage.",

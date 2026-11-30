@@ -1,18 +1,20 @@
-// The Faceless Mask (1 Dec, you: "make a "mask" that makes me be able to enter the town. make the
-// title of the towns black"; then: "the blade owner needs to have it equipped as a helmet. sold in
-// the armory, maybe at random markets" and "Every red town (red title; not friendly) becomes black.
-// They turn red again the mask is not equipped").
-//  - Item: scripts/items/helmets/chaos_mind_mask.nut, built on the game's assassin face mask.
-//  - Active while the brother holding Chaos Mind in his main hand wears it in his head slot.
+// The Chameleon Mask (1 Dec; the "Faceless Mask" until the same day). You, in order: "make a "mask" that
+// makes me be able to enter the town. make the title of the towns black"; "sold in the armory, maybe at
+// random markets"; "make the nobles not be able to attack me. instead of red use purple"; and finally
+// "make it so that everyone in the company needs to wear this to be able to enter towns that are red
+// (red becomes purple now). Make it so the mask works even when the sword is not used at all. All red
+// factions / nobles become purple. The relationships don't change. You don't get attacked."
+//  - Item: scripts/items/helmets/chaos_mind_mask.nut (art: tools/make_chameleon_mask.py).
+//  - Active while EVERY brother in the company wears one in his head slot. The blade plays no part.
 //  - Active: settlement.isEnterable() also says yes for a town that would refuse the company, so it
-//    opens the normal town screen (and, being enterable, isn't offered to Storm: take the mask off
+//    opens the normal town screen (and, being enterable, isn't offered to Storm: take the masks off
 //    to storm a town).
 //  - Labels: the game paints an unfriendly entity's name red in world_entity.updatePlayerRelation
-//    (Const.Factions.HostileColor). While the mask is active, unfriendly towns and the parties of the
-//    factions it fools are painted purple instead (black until 1 Dec). A world check notices the mask
-//    going on or off (or the blade changing hands) and repaints them, so they turn red again without it.
-//  - No attacks (1 Dec): parties of noble houses, towns (militia) and southern city states don't
-//    attack the masked company (ai_world_attack hook at the bottom). Bandits, beasts and the rest do.
+//    (Const.Factions.HostileColor). While active, unfriendly towns and the parties of the factions it
+//    fools (noble houses, towns' own factions, southern city states) are painted purple instead. A
+//    world check notices the masks going on or off and repaints them, so they turn red again.
+//  - No attacks: those factions' parties don't attack the masked company (ai_world_attack hook at the
+//    bottom). Bandits, beasts and the rest still do. Relations are never touched by the mask.
 //  - Sold: armorers (rarity ArmorerRarity) and, now and then, markets (MarketRarity), through
 //    settlement.onUpdateShopList, which every shop building calls with its list before filling its
 //    stash (a roll of 0-100 x the town's rarity multiplier must reach R).
@@ -23,38 +25,53 @@
     Durability = 15,
     ArmorerRarity = 10,
     MarketRarity = 85,
-    // Purple since 1 Dec (you: "instead of red use purple. instead of our dark use purple"); black before.
     PurpleColor = null,
     LastActive = null,
-    LastPartyRefresh = 0.0,
-    // Factions fooled by the mask: their parties don't attack the masked company (1 Dec, you: "make
-    // the nobles not be able to attack me", with a screenshot of village militia attacking).
     PacifiedTypes = null,
+    // isActive is asked often (cursor, labels, every AI party's attack check): cached briefly.
+    CacheTime = -1.0,
+    CacheValue = false,
+    CacheSeconds = 0.25,
 
     function isMask( _item )
     {
         return _item != null && _item.getID() == this.ItemID;
     }
 
-    // The blade's wielder, if he wears the mask.
-    function getWearer()
+    // [ masked brothers, brothers ].
+    function count()
     {
+        local masked = 0;
+        local all = 0;
+
         foreach (bro in ::World.getPlayerRoster().getAll())
         {
-            if (::ChaosMind.isSword(bro.getMainhandItem()))
+            all += 1;
+
+            if (this.isMask(bro.getItems().getItemAtSlot(::Const.ItemSlot.Head)))
             {
-                return this.isMask(bro.getItems().getItemAtSlot(::Const.ItemSlot.Head)) ? bro : null;
+                masked += 1;
             }
         }
 
-        return null;
+        return [ masked, all ];
     }
 
     function isActive()
     {
         try
         {
-            return this.getWearer() != null;
+            local now = ::Time.getRealTimeF();
+
+            if (this.CacheTime >= 0 && now - this.CacheTime < this.CacheSeconds)
+            {
+                return this.CacheValue;
+            }
+
+            local c = this.count();
+            this.CacheValue = c[1] > 0 && c[0] == c[1];
+            this.CacheTime = now;
+            return this.CacheValue;
         }
         catch (e)
         {
@@ -152,17 +169,17 @@
 
         local first = this.LastActive == null;
         this.LastActive = active;
-        local count = this.repaint();
+        local repainted = this.repaint();
 
         if (!first || active)
         {
-            local wearer = this.getWearer();
-            ::logInfo("Chaos Mind: the Faceless Mask is " + (active ? "on (" + wearer.getName() + "): unfriendly towns open, nobles and militia leave you be, their names are purple" : "off: unfriendly towns are closed, nobles and militia hunt you again, names red") + " (" + count + " towns repainted).");
+            local c = this.count();
+            ::logInfo("Chaos Mind: Chameleon Masks " + (active ? "on (all " + c[1] + " brothers): unfriendly nobles, towns and city states are purple, open and leave you be" : "off (" + c[0] + " of " + c[1] + " brothers masked): unfriendly names red again, towns closed") + " (" + repainted + " towns repainted).");
         }
     }
 };
 
-::ChaosMind.addWorldCheck("Faceless Mask", function()
+::ChaosMind.addWorldCheck("Chameleon Mask", function()
 {
     ::ChaosMind.Mask.check();
 });
@@ -172,7 +189,7 @@
     // Each guarded like Armor Fixer's shop hook: a missing function is logged, never a load error.
     if (!q.contains("isEnterable", true) || !q.contains("onUpdateShopList", true))
     {
-        ::logWarning("Chaos Mind: the settlement class lacks isEnterable or onUpdateShopList; the Faceless Mask is incomplete.");
+        ::logWarning("Chaos Mind: the settlement class lacks isEnterable or onUpdateShopList; the Chameleon Mask is incomplete.");
     }
 
     if (q.contains("isEnterable", true)) q.isEnterable = @(__original) function()
@@ -214,7 +231,7 @@
 {
     if (!q.contains("updatePlayerRelation", true))
     {
-        ::logWarning("Chaos Mind: world_entity has no updatePlayerRelation; the Faceless Mask can't recolour names.");
+        ::logWarning("Chaos Mind: world_entity has no updatePlayerRelation; the Chameleon Mask can't recolour names.");
         return;
     }
 
