@@ -20,6 +20,17 @@ var ChaosMindScreenFx = function ()
 	this.mFireTimer = null;
 	this.mFireFrame = 0;
 	this.mFireOn = false;
+	// World-map edges by blade kills (1 Dec): tier 1 at 250, 2 at 500, 3 at 750 (chaos_mind/world_edge.nut).
+	this.mEdgeTier = 0;
+	this.mEdgeThin = null;
+	this.mEdgeThick = null;
+	this.mEdgeThickLayers = [];
+	this.mEdgeVeins = null;
+	this.mEdgeVeinLayers = [];
+	this.mEdgeTimer = null;
+	this.mEdgeFrame = 0;
+	this.mVeinFrame = 0;
+	this.mVeinTick = 0;
 };
 
 ChaosMindScreenFx.prototype = Object.create(MSUUIScreen.prototype);
@@ -34,6 +45,29 @@ ChaosMindScreenFx.prototype.createDIV = function (_parentDiv)
 	var i;
 	this.mContainer = $('<div class="chaos-fx-screen"/>');
 	_parentDiv.append(this.mContainer);
+
+	// World-map edges, under the fog and fire. Art: tools/make_world_edge.py.
+	this.mEdgeThin = $('<div class="chaos-fx-wrap"/>');
+	this.mEdgeThin.append($('<div class="chaos-fx-layer"/>').css('background-image', 'url("coui://gfx/ui/chaos_mind/fx_edge.png")'));
+	this.mContainer.append(this.mEdgeThin);
+	this.mEdgeThick = $('<div class="chaos-fx-wrap"/>');
+	this.mContainer.append(this.mEdgeThick);
+	for (i = 1; i <= 3; ++i)
+	{
+		var thick = $('<div class="chaos-fx-layer"/>').css('background-image', 'url("coui://gfx/ui/chaos_mind/fx_edge500_' + i + '.png")');
+		thick.css('opacity', i === 1 ? 1 : 0);
+		this.mEdgeThick.append(thick);
+		this.mEdgeThickLayers.push(thick);
+	}
+	this.mEdgeVeins = $('<div class="chaos-fx-wrap"/>');
+	this.mContainer.append(this.mEdgeVeins);
+	for (i = 1; i <= 2; ++i)
+	{
+		var veins = $('<div class="chaos-fx-layer"/>').css('background-image', 'url("coui://gfx/ui/chaos_mind/fx_veins_' + i + '.png")');
+		veins.css('opacity', i === 1 ? 1 : 0);
+		this.mEdgeVeins.append(veins);
+		this.mEdgeVeinLayers.push(veins);
+	}
 
 	this.mFogWrap = $('<div class="chaos-fx-wrap"/>');
 	this.mContainer.append(this.mFogWrap);
@@ -224,6 +258,51 @@ ChaosMindScreenFx.prototype.stopFog = function (_ms)
 	}
 	this.mFogWrap.stop(true).animate({ opacity: 0 }, _ms);
 	this.stopBite();
+};
+
+// World-map edges (1 Dec): 0 none, 1 thin purple band (250 kills), 2 plus thicker ragged glow that
+// shifts at random between its three pictures (500), 3 plus veins that slowly trade places (750).
+// Each layer fades in or out over 1.2 s.
+ChaosMindScreenFx.prototype.edge = function (_tier)
+{
+	var self = this;
+	var tier = (typeof _tier === 'number') ? _tier : 0;
+
+	if (tier === this.mEdgeTier)
+	{
+		return;
+	}
+	this.mEdgeTier = tier;
+
+	this.mEdgeThin.stop(true).animate({ opacity: tier >= 1 ? 1 : 0 }, 1200);
+	this.mEdgeThick.stop(true).animate({ opacity: tier >= 2 ? 1 : 0 }, 1200);
+	this.mEdgeVeins.stop(true).animate({ opacity: tier >= 3 ? 1 : 0 }, 1200);
+
+	if (tier >= 2 && this.mEdgeTimer === null)
+	{
+		this.mEdgeTimer = setInterval(function ()
+		{
+			// The thick glow: every 1.6 s another of its pictures takes over, at a random strength.
+			var next = (self.mEdgeFrame + 1 + Math.floor(Math.random() * 2)) % self.mEdgeThickLayers.length;
+			self.mEdgeThickLayers[self.mEdgeFrame].stop(true).animate({ opacity: 0 }, 1500);
+			self.mEdgeThickLayers[next].stop(true).animate({ opacity: 0.7 + Math.random() * 0.3 }, 1500);
+			self.mEdgeFrame = next;
+
+			// The veins: every third tick (about 5 s) the other set fades in.
+			if (++self.mVeinTick % 3 === 0)
+			{
+				var other = 1 - self.mVeinFrame;
+				self.mEdgeVeinLayers[self.mVeinFrame].stop(true).animate({ opacity: 0 }, 2500);
+				self.mEdgeVeinLayers[other].stop(true).animate({ opacity: 1 }, 2500);
+				self.mVeinFrame = other;
+			}
+		}, 1600);
+	}
+	else if (tier < 2 && this.mEdgeTimer !== null)
+	{
+		clearInterval(this.mEdgeTimer);
+		this.mEdgeTimer = null;
+	}
 };
 
 // Everything off at once (end of battle).
