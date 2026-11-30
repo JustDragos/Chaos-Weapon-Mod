@@ -309,7 +309,16 @@
             "# The spoils",
             "- Win: about " + storm.LootPerSize + " crowns per size of the town, up to " + storm.LootItems + " goods from its market, and the town is Raided for " + storm.RaidedDays + " days (fewer recruits, poorer shops). It can't be stormed again while Raided.",
             "- Lose or retreat: nothing more; the relation is already lost.",
-            "- Turn it off in Mod Settings, Mod specific: Storm hostile towns" + (::ChaosMind.Settings.isStormOn() ? " (on now)." : " (off now).")
+            "- Turn it off in Mod Settings, Mod specific: Storm hostile towns" + (::ChaosMind.Settings.isStormOn() ? " (on now)." : " (off now)."),
+            "- While the blade's wielder wears the Faceless Mask, closed towns let you in instead; take it off to storm one."
+        ]});
+        chapters.push({ Title = "Faceless Mask", Kind = "item", Lines = [
+            "A helmet. Behind it, the Chaos Mind's wielder is just another sellsword at the gate.",
+            "- Only works on the brother holding the blade, worn in his head slot. It protects like the assassin's face mask it's made from.",
+            "- While he wears it, towns that shut their gates on your company (red names on the map) let you in to trade, hire and take contracts, and their names turn black. Take it off and they're red and closed again.",
+            "- A masked company can't storm a town: it simply walks in.",
+            "- Sold by armorers, and now and then at a market.",
+            ::ChaosMind.Mask.isActive() ? "- Worn now by " + ::ChaosMind.Mask.getWearer().getName() + "." : "- Nobody with the blade wears it now."
         ]});
         chapters.push({ Title = "Carnal Storage", Kind = "ability", Lines = [
             "A skill granted by Chaos Mind. 0 AP. It opens a window where the wielder trades his own body for energy, and spends energy on damage.",
