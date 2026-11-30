@@ -389,7 +389,10 @@
 
         try
         {
-            if (::ChaosMind.Storm.canTarget(this))
+            // A town the Faceless Mask opens too (1 Dec, you: "I don't see the icon while hovering over
+            // the town. I entered the town though"): the enter cursor only shows over a friendly
+            // settlement or one with an on-enter callback (world_state.updateCursorAndTooltip).
+            if (::ChaosMind.Storm.canTarget(this) || ::ChaosMind.Mask.opens(this))
             {
                 return ::ChaosMind.Storm.Placeholder;
             }

@@ -54,6 +54,19 @@
         }
     }
 
+    // An unfriendly town the mask lets the company into (its name is black now).
+    function opens( _town )
+    {
+        try
+        {
+            return _town.m.IsActive && !_town.isAlliedWithPlayer() && this.isActive();
+        }
+        catch (e)
+        {
+            return false;
+        }
+    }
+
     function getBlack()
     {
         if (this.BlackColor == null)
