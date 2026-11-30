@@ -314,7 +314,7 @@
         ]});
         chapters.push({ Title = "Faceless Mask", Kind = "item", Lines = [
             "A helmet. Behind it, the Chaos Mind's wielder is just another sellsword at the gate.",
-            "- Only works on the brother holding the blade, worn in his head slot. It protects like the assassin's face mask it's made from.",
+            "- Only works on the brother holding the blade, worn in his head slot. It protects little: only " + ::ChaosMind.Mask.Durability + " durability, so the masked wielder takes head hits almost bare.",
             "- While he wears it, towns that shut their gates on your company (red names on the map) let you in to trade, hire and take contracts, and their names turn purple. Take it off and they're red and closed again.",
             "- While he wears it, the parties of noble houses, town militias and southern city states don't attack you, and their names are purple too. You can still attack them. Bandits, beasts and the rest still come for you.",
             "- A masked company can't storm a town: it simply walks in.",

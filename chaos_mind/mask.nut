@@ -20,6 +20,7 @@
     ItemID = "armor.head.chaos_mind_mask",
     Script = "helmets/chaos_mind_mask",
     Value = 1500,
+    Durability = 15,
     ArmorerRarity = 10,
     MarketRarity = 85,
     // Purple since 1 Dec (you: "instead of red use purple. instead of our dark use purple"); black before.
