@@ -28,8 +28,9 @@
     FilePrefix = "ages_",
     IdFlag = "ChaosMind.AgesID",
     MaxFormationPlace = 17,
-    MaxChoices = 4,
-    MaxErase = 8,
+    // Event buttons scroll since 1 Dec (ui/mods/chaos_mind/event_scroll.js), so more fit.
+    MaxChoices = 10,
+    MaxErase = 12,
     MinPlayerDistance = 12,
     // Placement passes: [ unused mountain count (0), tiles from any town ].
     Passes = [ [ 0, 10 ], [ 0, 7 ], [ 0, 4 ] ],
@@ -702,3 +703,6 @@
 {
     ::ChaosMind.Ages.check();
 });
+
+// The event window's buttons scroll when there are more than five (Duel Of Ages lists, 1 Dec).
+::Hooks.registerJS("ui/mods/chaos_mind/event_scroll.js");
