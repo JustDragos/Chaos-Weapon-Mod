@@ -26,6 +26,10 @@
     PollMs = 500,
     StuckID = null,
     StuckPolls = 0,
+    // Taking back control during an AI brother's turn: he finishes it, but at most PendingMaxSeconds.
+    PendingOffID = null,
+    PendingSince = 0.0,
+    PendingMaxSeconds = 8.0,
 
     function isBrother( _actor )
     {
@@ -164,10 +168,20 @@
 
         if (this.On)
         {
+            this.PendingOffID = null;
+            this.startWatch();
+        }
+        else if (busy && !active.isPlayerControlled())
+        {
+            // (1 Dec, you: "the taking back of control doesn't work yet") He finishes his turn, but if his
+            // AI hangs, his turn is ended for him after PendingMaxSeconds (poll).
+            this.PendingOffID = active.getID();
+            this.PendingSince = ::Time.getRealTimeF();
             this.startWatch();
         }
         else
         {
+            this.PendingOffID = null;
             this.Gen += 1;
         }
 
@@ -200,7 +214,7 @@
 
     function poll( _gen )
     {
-        if (_gen != this.Gen || !this.On)
+        if (_gen != this.Gen || (!this.On && this.PendingOffID == null))
         {
             return;
         }
@@ -213,6 +227,33 @@
             }
 
             local active = this.getActive();
+
+            // Control was taken back during an AI brother's turn: done once his turn is over; ended for
+            // him if it drags on.
+            if (this.PendingOffID != null)
+            {
+                if (active == null || active.getID() != this.PendingOffID)
+                {
+                    this.PendingOffID = null;
+
+                    if (!this.On)
+                    {
+                        return;   // nothing left to watch
+                    }
+                }
+                else if (::Time.getRealTimeF() - this.PendingSince > this.PendingMaxSeconds)
+                {
+                    ::logWarning("Chaos Mind: " + active.getName() + "'s AI turn didn't end after control was taken back; ending it.");
+                    this.PendingOffID = null;
+                    ::Tactical.TurnSequenceBar.initNextTurn();
+
+                    if (!this.On)
+                    {
+                        return;
+                    }
+                }
+            }
+
             local broken = active != null && (!active.isAlive() || !active.isPlacedOnMap());
 
             if (broken)
@@ -246,6 +287,7 @@
     function reset()
     {
         this.Gen += 1;
+        this.PendingOffID = null;
 
         if (!this.On && (this.Saved == null || this.Saved.len() == 0))
         {
