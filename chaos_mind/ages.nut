@@ -29,6 +29,7 @@
     IdFlag = "ChaosMind.AgesID",
     MaxFormationPlace = 17,
     MaxChoices = 4,
+    MaxErase = 8,
     MinPlayerDistance = 12,
     // Placement passes: [ unused mountain count (0), tiles from any town ].
     Passes = [ [ 0, 10 ], [ 0, 7 ], [ 0, 4 ] ],
@@ -299,8 +300,12 @@
                     total += b.Level;
                 }
 
+                local cid = "" + data.CampaignID;
+
                 out.push({
                     File = file,
+                    // A short tag to tell same-named companies apart (1 Dec: duplicates).
+                    Tag = cid.len() > 4 ? cid.slice(cid.len() - 4) : cid,
                     Company = data.Company,
                     Day = data.Day,
                     Count = data.Brothers.len(),
@@ -316,6 +321,14 @@
 
         out.sort(@(a, b) a.Company <=> b.Company);
         return out;
+    }
+
+    // Erase a record (1 Dec, you: "we have duplicates, can we have an option or button that deletes
+    // some marked saves?"): the file is deleted for every save.
+    function deleteRecord( _file )
+    {
+        this.storage().deleteFile(_file);
+        ::logInfo("Chaos Mind: Duel Of Ages: record " + _file + " erased.");
     }
 
     // ---- The fight ----

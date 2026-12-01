@@ -70,6 +70,18 @@ this.chaos_mind_ages_event <- this.inherit("scripts/events/event", {
 					shown += 1;
 				}
 
+				if (records.len() > 0)
+				{
+					this.Options.push({
+						Text = "Strike names from the stones. (Erase records)",
+
+						function getResult( _event )
+						{
+							return "Erase";
+						}
+					});
+				}
+
 				this.Options.push({
 					Text = "Carve our name into the stone. (Leave your mark)",
 
@@ -94,6 +106,61 @@ this.chaos_mind_ages_event <- this.inherit("scripts/events/event", {
 					function getResult( _event )
 					{
 						return 0;
+					}
+				});
+			}
+		});
+
+		this.m.Screens.push({
+			ID = "Erase",
+			Text = "[img]gfx/ui/events/event_82.png[/img]"
+				+ "The old man hands you the chisel without a word. Some of the names on these stones are carved twice, some by men who never came back to answer for them.\n\n"
+				+ "Whatever you strike out here is gone for good, from every age.",
+			Image = "",
+			List = [],
+			Characters = [],
+			Options = [],
+
+			function start( _event )
+			{
+				local ages = ::ChaosMind.Ages;
+				local records = [];
+
+				try
+				{
+					records = ages.listRecords();
+				}
+				catch (e)
+				{
+				}
+
+				this.List = [];
+				this.Options = [];
+				this.List.push({
+					id = 10,
+					icon = "ui/icons/warning.png",
+					text = records.len() == 0 ? "No names are left on the stones" : "Pick a name to erase it for every save. The tag after # tells same-named companies apart" + (records.len() > ages.MaxErase ? " (the first " + ages.MaxErase + " by name are shown; erase some to see the rest)" : "")
+				});
+
+				local shown = 0;
+
+				foreach (r in records)
+				{
+					if (shown >= ages.MaxErase)
+					{
+						break;
+					}
+
+					this.Options.push(_event.makeEraseOption(r));
+					shown += 1;
+				}
+
+				this.Options.push({
+					Text = "Put the chisel down.",
+
+					function getResult( _event )
+					{
+						return "A";
 					}
 				});
 			}
@@ -197,7 +264,7 @@ this.chaos_mind_ages_event <- this.inherit("scripts/events/event", {
 	{
 		local file = _record.File;
 		local company = _record.Company;
-		local text = "Face " + company + " (day " + _record.Day + ", " + _record.Count + " men, average level " + _record.AvgLevel + ")" + (_record.Own ? " [this campaign]" : "");
+		local text = "Face " + company + " #" + _record.Tag + " (day " + _record.Day + ", " + _record.Count + " men, average level " + _record.AvgLevel + ")" + (_record.Own ? " [this campaign]" : "");
 
 		return {
 			Text = text,
@@ -221,6 +288,33 @@ this.chaos_mind_ages_event <- this.inherit("scripts/events/event", {
 				}
 
 				return 0;
+			}
+		};
+	}
+
+	// One "erase this record" option; back to the Erase screen afterwards, which lists what's left.
+	function makeEraseOption( _record )
+	{
+		local file = _record.File;
+
+		return {
+			Text = "Erase " + _record.Company + " #" + _record.Tag + " (day " + _record.Day + ", " + _record.Count + " men, average level " + _record.AvgLevel + ")" + (_record.Own ? " [this campaign]" : ""),
+			File = file,
+
+			function getResult( _event )
+			{
+				local f = ("File" in this) ? this.File : file;
+
+				try
+				{
+					::ChaosMind.Ages.deleteRecord(f);
+				}
+				catch (e)
+				{
+					::logError("Chaos Mind: Duel Of Ages couldn't erase " + f + " (" + e + ").");
+				}
+
+				return "Erase";
 			}
 		};
 	}
