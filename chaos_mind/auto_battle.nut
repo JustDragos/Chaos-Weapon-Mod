@@ -1,19 +1,36 @@
 // Let the AI fight (1 Dec, you: "give me an option to watch the ai battle it for me"). In any battle,
-// Ctrl+A (rebindable, Mod Settings -> Keybinds) hands every brother to the game's soldier AI, and
+// Ctrl+A (rebindable, Mod Settings -> Keybinds) hands the brothers to the game's soldier AI, and
 // pressing it again takes them back.
 //  - How: the battle runs a unit's AI brain whenever it isn't "player-controlled"
-//    (tactical_state.onUpdate: !isPlayerControlled() -> agent.think(); auto-retreat uses the same
-//    path). Your brothers normally carry an empty player_agent and IsControlledByPlayer = true. On:
-//    IsControlledByPlayer = false and a real agent (military_ranged_agent with a ranged weapon,
-//    military_melee_agent otherwise; no retreating). Off: their own agent back, control back.
-//  - The brother whose turn it is gets his new agent started at once; turning it off during his turn
-//    unlocks the input again.
+//    (tactical_state: !isPlayerControlled() -> agent.think(); auto-retreat uses the same path). Your
+//    brothers normally carry an empty player_agent and IsControlledByPlayer = true. AI: control off and
+//    a real agent (military_ranged_agent with a ranged weapon, military_melee_agent otherwise; no
+//    retreating). Back: their own agent and control.
+//  - Second version (1 Dec, you: "the game bugged. I am soft locked when I am in the ctrl + a state").
+//    The first one swapped every brain at once, the acting brother's too, and started his new brain by
+//    hand. His AI ran out of step (his next turn ended at once, then he shot during another brother's
+//    turn), the turn order broke, and a brother killed meanwhile was handed a turn ("Failed to query
+//    entity data"); the battle froze. Now a brain is only swapped while that brother isn't acting:
+//    the others at once, the acting one when his next turn starts (actor.onTurnStart, before the game
+//    starts the brain). So Ctrl+A on your turn: finish that brother's turn yourself; the AI takes the
+//    next ones.
+//  - Watchdog while the AI fights: if the turn order is stuck on a dead or removed unit for a second,
+//    its turn is skipped (logged).
 //  - The battle's end (tactical_state.onFinish) and the next battle's start (onInit) always give the
 //    brothers back, so nothing carries over into the campaign.
 //  - Kills still count as yours: the blade's feeding checks your side, not who controls the brother.
 ::ChaosMind.AutoBattle <- {
     On = false,
     Saved = null,
+    Gen = 0,
+    PollMs = 500,
+    StuckID = null,
+    StuckPolls = 0,
+
+    function isBrother( _actor )
+    {
+        return _actor != null && _actor.isAlive() && _actor.getFaction() == ::Const.Faction.Player && ::isKindOf(_actor, "player");
+    }
 
     function getBrothers()
     {
@@ -21,13 +38,25 @@
 
         foreach (actor in ::Tactical.Entities.getInstancesOfFaction(::Const.Faction.Player))
         {
-            if (actor != null && actor.isAlive() && ::isKindOf(actor, "player"))
+            if (this.isBrother(actor))
             {
                 out.push(actor);
             }
         }
 
         return out;
+    }
+
+    function getActive()
+    {
+        try
+        {
+            return ::Tactical.TurnSequenceBar.getActiveEntity();
+        }
+        catch (e)
+        {
+            return null;
+        }
     }
 
     function makeAgent( _bro )
@@ -61,6 +90,52 @@
         return agent;
     }
 
+    // Brings one brother in line with On. Only called while he isn't acting.
+    function sync( _bro )
+    {
+        if (this.Saved == null)
+        {
+            this.Saved = {};
+        }
+
+        local id = _bro.getID();
+
+        if (this.On)
+        {
+            if (!(id in this.Saved) && _bro.m.IsControlledByPlayer)
+            {
+                this.Saved[id] <- _bro.m.AIAgent;
+                _bro.m.IsControlledByPlayer = false;
+                _bro.m.AIAgent = this.makeAgent(_bro);
+            }
+        }
+        else if (id in this.Saved)
+        {
+            _bro.m.AIAgent = this.Saved[id];
+            _bro.m.IsControlledByPlayer = true;
+            delete this.Saved[id];
+        }
+    }
+
+    function syncAllButActive()
+    {
+        local active = this.getActive();
+        local count = 0;
+
+        foreach (bro in this.getBrothers())
+        {
+            if (active != null && active.getID() == bro.getID())
+            {
+                continue;
+            }
+
+            this.sync(bro);
+            count += 1;
+        }
+
+        return count;
+    }
+
     function toggle()
     {
         if (!("State" in ::Tactical) || ::Tactical.State == null)
@@ -68,89 +143,15 @@
             return false;
         }
 
-        this.set(!this.On);
-        return true;
-    }
-
-    function set( _on )
-    {
-        if (this.Saved == null)
-        {
-            this.Saved = {};
-        }
-
-        local active = null;
-
-        try
-        {
-            active = ::Tactical.TurnSequenceBar.getActiveEntity();
-        }
-        catch (e)
-        {
-        }
-
-        local count = 0;
-
-        foreach (bro in this.getBrothers())
-        {
-            if (_on)
-            {
-                if (!bro.m.IsControlledByPlayer)
-                {
-                    continue;   // already AI (charmed, fleeing…): leave it alone
-                }
-
-                this.Saved[bro.getID()] <- bro.m.AIAgent;
-                bro.m.IsControlledByPlayer = false;
-                bro.m.AIAgent = this.makeAgent(bro);
-
-                if (active != null && active.getID() == bro.getID())
-                {
-                    try
-                    {
-                        bro.m.AIAgent.onTurnStarted();
-                    }
-                    catch (e)
-                    {
-                    }
-                }
-            }
-            else
-            {
-                if (!(bro.getID() in this.Saved))
-                {
-                    continue;
-                }
-
-                bro.m.AIAgent = this.Saved[bro.getID()];
-                bro.m.IsControlledByPlayer = true;
-            }
-
-            count += 1;
-        }
-
-        this.On = _on;
-
-        if (!_on)
-        {
-            this.Saved = {};
-
-            try
-            {
-                if (active != null && active.isPlayerControlled())
-                {
-                    ::Tactical.State.setInputLocked(false);
-                }
-            }
-            catch (e)
-            {
-            }
-        }
+        this.On = !this.On;
+        this.syncAllButActive();
 
         local key = ::ChaosMind.getHotkey("autoBattleKey", "Ctrl+A");
-        local text = _on
-            ? "The company fights on its own (" + count + " brothers). " + key + " takes back control."
-            : "You take back control of the company (" + count + " brothers).";
+        local active = this.getActive();
+        local busy = active != null && this.isBrother(active);
+        local text = this.On
+            ? "The company will fight on its own" + (busy ? " from the next turn on: finish this brother's turn yourself" : "") + ". " + key + " takes back control."
+            : "You take back control of the company" + (busy && !active.isPlayerControlled() ? " once this brother's turn ends" : "") + ".";
         ::logInfo("Chaos Mind: " + text);
 
         try
@@ -160,25 +161,111 @@
         catch (e)
         {
         }
+
+        if (this.On)
+        {
+            this.startWatch();
+        }
+        else
+        {
+            this.Gen += 1;
+        }
+
+        return true;
     }
 
-    // End of a battle or start of the next: never leave brothers to the AI.
-    function reset()
+    // ---- Watchdog ----
+
+    function startWatch()
     {
-        if (!this.On)
+        this.Gen += 1;
+        this.StuckID = null;
+        this.StuckPolls = 0;
+        this.schedule();
+    }
+
+    function schedule()
+    {
+        try
+        {
+            ::Time.scheduleEvent(::TimeUnit.Real, this.PollMs, function( _data )
+            {
+                ::ChaosMind.AutoBattle.poll(_data.Gen);
+            }, { Gen = this.Gen });
+        }
+        catch (e)
+        {
+        }
+    }
+
+    function poll( _gen )
+    {
+        if (_gen != this.Gen || !this.On)
         {
             return;
         }
 
         try
         {
-            this.set(false);
+            if (!::Tactical.isActive() || ::Tactical.State == null)
+            {
+                return;
+            }
+
+            local active = this.getActive();
+            local broken = active != null && (!active.isAlive() || !active.isPlacedOnMap());
+
+            if (broken)
+            {
+                local id = active.getID();
+                this.StuckPolls = (this.StuckID == id) ? this.StuckPolls + 1 : 1;
+                this.StuckID = id;
+
+                if (this.StuckPolls >= 2)
+                {
+                    ::logWarning("Chaos Mind: the turn order was stuck on a dead or removed unit (" + id + "); skipping its turn.");
+                    this.StuckID = null;
+                    this.StuckPolls = 0;
+                    ::Tactical.TurnSequenceBar.initNextTurn();
+                }
+            }
+            else
+            {
+                this.StuckID = null;
+                this.StuckPolls = 0;
+            }
         }
         catch (e)
         {
-            this.On = false;
-            this.Saved = {};
         }
+
+        this.schedule();
+    }
+
+    // End of a battle or start of the next: never leave brothers to the AI. Nobody acts at these times.
+    function reset()
+    {
+        this.Gen += 1;
+
+        if (!this.On && (this.Saved == null || this.Saved.len() == 0))
+        {
+            return;
+        }
+
+        this.On = false;
+
+        try
+        {
+            foreach (bro in this.getBrothers())
+            {
+                this.sync(bro);
+            }
+        }
+        catch (e)
+        {
+        }
+
+        this.Saved = {};
     }
 };
 
@@ -193,6 +280,28 @@
     "Battle: let the AI fight for my company (press again to take back control)",
     ::MSU.Key.KeyState.Press
 );
+
+// The acting brother switches when his next turn starts, before the game starts his brain.
+::ChaosMind.HooksMod.hook("scripts/entity/tactical/player", function(q)
+{
+    q.onTurnStart = @(__original) function()
+    {
+        try
+        {
+            local ab = ::ChaosMind.AutoBattle;
+
+            if (ab.On || (ab.Saved != null && (this.getID() in ab.Saved)))
+            {
+                ab.sync(this);
+            }
+        }
+        catch (e)
+        {
+        }
+
+        return __original();
+    }
+});
 
 ::ChaosMind.HooksMod.hook("scripts/states/tactical_state", function(q)
 {
