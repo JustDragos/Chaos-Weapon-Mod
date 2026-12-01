@@ -57,6 +57,7 @@
 /* The scrolling list (28 Nov, Ctrl+B): a fixed-height box, one row per boss. */
 .chaos-notice-list
 {
+	position: relative;
 	height: 40.0rem;
 	overflow-y: auto;
 	margin-top: 0.4rem;
@@ -64,6 +65,13 @@
 	box-sizing: border-box;
 	border-top: 0.1rem solid rgba(0, 0, 0, 0.45);
 	border-bottom: 0.1rem solid rgba(0, 0, 0, 0.45);
+}
+
+/* 1 Dec: holding the game's own list (createList fills it; its scrollbar does the scrolling). */
+.chaos-notice-list.is-game-list
+{
+	overflow: hidden;
+	padding: 0;
 }
 
 .chaos-notice-row

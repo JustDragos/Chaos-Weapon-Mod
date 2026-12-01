@@ -538,6 +538,20 @@
         return null;
     }
 
+    // Ctrl+F's line (::ChaosMind.Dragon.withLair adds it to every Ctrl+F notice).
+    function getLine()
+    {
+        local location = this.find();
+
+        if (location == null)
+        {
+            return null;
+        }
+
+        return "The " + this.Name + " is " + ::ChaosMind.Altar.describeLocation(location.getTile())
+            + (location.isDiscovered() ? "." : " (not found yet).");
+    }
+
     function findSpawnTile()
     {
         local lair = ::ChaosMind.DragonLair;

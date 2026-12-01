@@ -339,6 +339,24 @@
             _lines.push(line);
         }
 
+        // The Duel Of Ages too (1 Dec, you, after it was hard to find in the boss list: "can you move
+        // this into the ctrl + f option?").
+        local ages = null;
+
+        try
+        {
+            ages = ::ChaosMind.Ages.getLine();
+        }
+        catch (e)
+        {
+        }
+
+        if (ages != null)
+        {
+            ::logInfo("Chaos Mind: " + ages);
+            _lines.push(ages);
+        }
+
         return _lines;
     }
 
