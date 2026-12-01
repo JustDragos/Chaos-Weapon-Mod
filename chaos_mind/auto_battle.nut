@@ -153,8 +153,33 @@
         local key = ::ChaosMind.getHotkey("autoBattleKey", "Ctrl+A");
         local active = this.getActive();
         local busy = active != null && this.isBrother(active);
+
+        // Third version (1 Dec, you: "ctrl + A doesn't work"; the log showed six presses on one brother's
+        // turn, each saying "finish this brother's turn yourself", each undone by the next): the AI takes
+        // over at once. The acting brother does what the game's Wait key does (wait if he still can,
+        // else end his turn); when his turn comes back, onTurnResumed swaps his brain before the game
+        // starts it, so no brain is ever swapped mid-turn.
+        local waited = null;
+
+        if (this.On && busy && active.isPlayerControlled())
+        {
+            try
+            {
+                waited = ::Tactical.TurnSequenceBar.entityWaitTurn(active);
+
+                if (!waited)
+                {
+                    ::Tactical.TurnSequenceBar.initNextTurn();
+                }
+            }
+            catch (e)
+            {
+                ::logWarning("Chaos Mind: couldn't hand " + active.getName() + "'s turn to the AI (" + e + ").");
+            }
+        }
+
         local text = this.On
-            ? "The company will fight on its own" + (busy ? " from the next turn on: finish this brother's turn yourself" : "") + ". " + key + " takes back control."
+            ? "The company fights on its own" + (waited == null ? "" : (waited ? ": " + active.getName() + " waits, and the AI plays him when his turn comes back" : ": " + active.getName() + " couldn't wait, so his turn ends")) + ". " + key + " takes back control."
             : "You take back control of the company" + (busy && !active.isPlayerControlled() ? " once this brother's turn ends" : "") + ".";
         ::logInfo("Chaos Mind: " + text);
 
@@ -323,25 +348,35 @@
     ::MSU.Key.KeyState.Press
 );
 
-// The acting brother switches when his next turn starts, before the game starts his brain.
+// The acting brother switches when his next turn starts or his waited turn resumes, before the game
+// starts his brain (actor.onTurnStart / onTurnResumed start the agent themselves).
 ::ChaosMind.HooksMod.hook("scripts/entity/tactical/player", function(q)
 {
-    q.onTurnStart = @(__original) function()
+    foreach (name in [ "onTurnStart", "onTurnResumed" ])
     {
-        try
+        if (!q.contains(name, true))
         {
-            local ab = ::ChaosMind.AutoBattle;
+            continue;
+        }
 
-            if (ab.On || (ab.Saved != null && (this.getID() in ab.Saved)))
+        local fname = name;
+        q[fname] = @(__original) function()
+        {
+            try
             {
-                ab.sync(this);
-            }
-        }
-        catch (e)
-        {
-        }
+                local ab = ::ChaosMind.AutoBattle;
 
-        return __original();
+                if (ab.On || (ab.Saved != null && (this.getID() in ab.Saved)))
+                {
+                    ab.sync(this);
+                }
+            }
+            catch (e)
+            {
+            }
+
+            return __original();
+        }
     }
 });
 
