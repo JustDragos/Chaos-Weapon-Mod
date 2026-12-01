@@ -70,7 +70,7 @@ this.chaos_mind_effect <- this.inherit("scripts/skills/skill", {
 
 		// The Army of the Past's skeletons stay plain (::ChaosMind.Army), and so do the Duel Of Ages'
 		// recorded brothers; a recorded blade on the enemy side draws nobody either (1 Dec).
-		if (chance <= 0 || this.isDuel() || ::ChaosMind.Army.isArmyBattle() || ::ChaosMind.Ages.isAgesBattle() || !user.isPlayerControlled())
+		if (chance <= 0 || this.isDuel() || ::ChaosMind.Army.isArmyBattle() || ::ChaosMind.Ages.isAgesBattle() || user.getFaction() != ::Const.Faction.Player)
 		{
 			return;
 		}
@@ -154,8 +154,9 @@ this.chaos_mind_effect <- this.inherit("scripts/skills/skill", {
 		}
 
 		// A copy of the blade on the enemy side (Duel Of Ages, 1 Dec) feeds nothing of yours: no kill
-		// count, quests, energy, relations or guide.
-		if (!user.isPlayerControlled())
+		// count, quests, energy, relations or guide. By side, not by control: with the AI fighting
+		// for you (Ctrl+A, chaos_mind/auto_battle.nut) your own blade still feeds.
+		if (user.getFaction() != ::Const.Faction.Player)
 		{
 			return;
 		}

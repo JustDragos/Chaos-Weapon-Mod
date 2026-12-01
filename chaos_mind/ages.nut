@@ -32,6 +32,12 @@
     MinPlayerDistance = 12,
     // Placement passes: [ unused mountain count (0), tiles from any town ].
     Passes = [ [ 0, 10 ], [ 0, 7 ], [ 0, 4 ] ],
+    // Only these come back on an enemy (1 Dec, after the first duel stalled: the record also held the
+    // background and the game's mood check, whose onCombatStarted asks for getMoodState, which only
+    // your own brothers have; the error stopped the battle's start). Gifted levels a brother up when
+    // added, which only works on your own brothers.
+    SkillFolders = [ "/skills/perks/", "/skills/traits/", "/skills/injury_permanent/" ],
+    SkippedSkills = [ "scripts/skills/perks/perk_gifted" ],
     SpriteNames = [ "body", "head", "hair", "beard", "beard_top", "tattoo_head", "tattoo_body" ],
     ItemSlots = [ "Mainhand", "Offhand", "Head", "Body", "Accessory", "Ammo" ],
 
@@ -83,6 +89,24 @@
         {
             return null;
         }
+    }
+
+    function isWantedSkill( _script )
+    {
+        if (this.SkippedSkills.find(_script) != null)
+        {
+            return false;
+        }
+
+        foreach (folder in this.SkillFolders)
+        {
+            if (_script.find(folder) != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     function recordItem( _item, _slot )
@@ -155,7 +179,7 @@
             {
                 local script = this.scriptOf(s);
 
-                if (script != null && r.Skills.find(script) == null)
+                if (script != null && this.isWantedSkill(script) && r.Skills.find(script) == null)
                 {
                     r.Skills.push(script);
                 }
@@ -397,7 +421,9 @@
             return;
         }
 
-        _e.setName(r.Title != "" ? r.Name + " " + r.Title : r.Name);
+        // A brother's getName() already includes his title ("Hartmut the Lone Wolf").
+        _e.setName(r.Name);
+        _e.m.AgesLevel = r.Level;
         _e.m.IsGeneratingKillName = false;
 
         local b = _e.m.BaseProperties;
@@ -414,13 +440,34 @@
 
         foreach (script in r.Skills)
         {
+            // Records from the first build may hold backgrounds and special skills: skip them.
+            if (!this.isWantedSkill(script))
+            {
+                continue;
+            }
+
+            local skill = null;
+
             try
             {
-                _e.getSkills().add(::new(script));
+                skill = ::new(script);
+                _e.getSkills().add(skill);
             }
             catch (e)
             {
                 failed.push(script);
+
+                // Added but broken: take it out again, so it can't fail later in the battle.
+                if (skill != null)
+                {
+                    try
+                    {
+                        _e.getSkills().remove(skill);
+                    }
+                    catch (e2)
+                    {
+                    }
+                }
             }
         }
 

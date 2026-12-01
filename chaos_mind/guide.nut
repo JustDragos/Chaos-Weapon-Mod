@@ -487,7 +487,8 @@
             "- " + ::ChaosMind.getGuideKey() + ": open or close this guide, on the world map or in battle.",
             "- " + ::ChaosMind.getHotkey("redDragonKey", "Ctrl+D") + " (experimental, world map only, with \"Can spawn dragon (dev purpose)\" on in Mod Settings): a Red Dragon lands beside your company and attacks it.",
             "- " + ::ChaosMind.getHotkey("showBosses", "Ctrl+B") + ": on the world map, where every boss is, nearest first: the game's legendary locations (also ones not found yet) and this mod's hunts while they run.",
-            "- " + ::ChaosMind.getLocateKey() + ": which way The Frozen Eye lies, on the world map, until the sword is claimed. Afterwards, where the Black Skull's marked party is while you hunt it."
+            "- " + ::ChaosMind.getLocateKey() + ": which way The Frozen Eye lies, on the world map, until the sword is claimed. Afterwards, where the Black Skull's marked party is while you hunt it. It also says where the Dragon's Roost and the Duel Of Ages are.",
+            "- " + ::ChaosMind.getHotkey("autoBattleKey", "Ctrl+A") + ": in any battle, let the game's AI fight for your company and watch; press again to take back control. Kills still count as yours, and the brothers are always yours again when the battle ends."
         ]});
 
         return chapters;
