@@ -87,7 +87,9 @@
         "location.waterwheel", "location.fountain_of_youth", "location.ancient_statue",
         "location.ancient_temple", "location.ancient_watchtower",
         // This mod's Red Dragon lair (27 Nov, chaos_mind/dragon_lair.nut).
-        "location.chaos_mind_dragon_lair"
+        "location.chaos_mind_dragon_lair",
+        // The Duel Of Ages (1 Dec, chaos_mind/ages.nut).
+        "location.chaos_mind_ages"
     ],
     // Prefixes: the three southern holy sites, and Legends' legendary locations if it's installed.
     LegendaryPrefixes = [ "location.holy_site.", "location.legend_" ],

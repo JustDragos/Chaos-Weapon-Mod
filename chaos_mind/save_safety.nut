@@ -49,7 +49,8 @@
         "event.chaos_mind_quest",
         "event.chaos_mind_soul_arrow",
         "event.chaos_mind_aura",
-        "event.location.chaos_mind_dragon_lair"
+        "event.location.chaos_mind_dragon_lair",
+        "event.location.chaos_mind_ages"
     ],
 
     // What was taken out for the save in progress, to put back afterwards.

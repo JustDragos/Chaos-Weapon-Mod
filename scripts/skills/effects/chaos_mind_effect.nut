@@ -68,8 +68,9 @@ this.chaos_mind_effect <- this.inherit("scripts/skills/skill", {
 
 		local chance = weapon.getChampionBonus();
 
-		// The Army of the Past's skeletons stay plain (::ChaosMind.Army).
-		if (chance <= 0 || this.isDuel() || ::ChaosMind.Army.isArmyBattle())
+		// The Army of the Past's skeletons stay plain (::ChaosMind.Army), and so do the Duel Of Ages'
+		// recorded brothers; a recorded blade on the enemy side draws nobody either (1 Dec).
+		if (chance <= 0 || this.isDuel() || ::ChaosMind.Army.isArmyBattle() || ::ChaosMind.Ages.isAgesBattle() || !user.isPlayerControlled())
 		{
 			return;
 		}
@@ -148,6 +149,13 @@ this.chaos_mind_effect <- this.inherit("scripts/skills/skill", {
 		local weapon = user.getMainhandItem();
 
 		if (weapon == null || weapon.getID() != ::ChaosMind.SwordID || _targetEntity == null)
+		{
+			return;
+		}
+
+		// A copy of the blade on the enemy side (Duel Of Ages, 1 Dec) feeds nothing of yours: no kill
+		// count, quests, energy, relations or guide.
+		if (!user.isPlayerControlled())
 		{
 			return;
 		}

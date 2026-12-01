@@ -29,6 +29,16 @@
         {
             ::logError("Chaos Mind: the Dragon's Roost could not be placed (" + e + ").");
         }
+
+        // The Duel Of Ages (1 Dec, chaos_mind/ages.nut): one per world, always.
+        try
+        {
+            ::ChaosMind.Ages.spawn();
+        }
+        catch (e)
+        {
+            ::logError("Chaos Mind: the Duel Of Ages could not be placed (" + e + ").");
+        }
     }
 
     q.loadCampaign = @(__original) function( _campaignFileName )
@@ -63,6 +73,16 @@
         catch (e)
         {
             ::logError("Chaos Mind: the Dragon's Roost could not be placed (" + e + ").");
+        }
+
+        // The Duel Of Ages (1 Dec, chaos_mind/ages.nut): one per world, always.
+        try
+        {
+            ::ChaosMind.Ages.spawn();
+        }
+        catch (e)
+        {
+            ::logError("Chaos Mind: the Duel Of Ages could not be placed (" + e + ").");
         }
     }
 

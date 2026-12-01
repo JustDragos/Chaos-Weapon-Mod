@@ -314,6 +314,16 @@
             "- Turn it off in Mod Settings, Mod specific: Storm hostile towns" + (::ChaosMind.Settings.isStormOn() ? " (on now)." : " (off now)."),
             "- While the whole company wears Chameleon Masks, closed towns let you in instead; unmask to storm one."
         ]});
+        chapters.push({ Title = "Duel Of Ages", Kind = "location", Lines = [
+            "Ruins with every company's name cut into the stones. One in every world, always there (Ctrl+B finds it).",
+            "# Leave your mark",
+            "- Enter and carve your company's name: its battle line as it is today (every brother in the two battle rows, not the reserves) is recorded with names, levels, attributes, perks, traits, injuries, gear and faces.",
+            "- The record is kept outside the save, so every other campaign can see it. Marking again from the same campaign replaces it.",
+            "# Call out a company",
+            "- Enter and pick a company that left its mark, in this save or any other: it fights you here, man for man, in its old rows, under its own banner.",
+            "- The game's AI fights for them. Their gear doesn't drop: the fight is the whole reward. Win or lose, you can come back and fight again.",
+            "- A blade carried by the other side feeds nothing of yours."
+        ]});
         local maskCount = ::ChaosMind.Mask.count();
         chapters.push({ Title = "Chameleon Mask", Kind = "item", Lines = [
             "A hooded chameleon mask. Absurd up close; from the gate, one more hired sword among many.",
