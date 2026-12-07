@@ -317,9 +317,12 @@
 
 ::ChaosMind.HooksMod.hook("scripts/entity/world/player_party", function(q)
 {
-    q.updateStrength = @(__original) function()
+    // Takes and passes on any arguments: another mod in the load order may give updateStrength a
+    // parameter, and a wrapper with fewer parameters breaks its calls (Modern Hooks reports it).
+    q.updateStrength = @(__original) function( ... )
     {
-        __original();
+        vargv.insert(0, this);
+        local ret = __original.acall(vargv);
 
         try
         {
@@ -328,6 +331,8 @@
         catch (e)
         {
         }
+
+        return ret;
     }
 });
 
