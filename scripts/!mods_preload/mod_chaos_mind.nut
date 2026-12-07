@@ -1,6 +1,6 @@
 ::ChaosMind <- {
     ID = "mod_chaos_mind",
-    Version = "1.0.2",
+    Version = "1.1.2",
     Name = "Chaos Mind"
 };
 
